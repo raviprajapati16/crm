@@ -58,3 +58,57 @@ function has_explicit_financial_year_permission($staff_id = '') {
     
     return false;
 }
+
+/**
+ * Check if the staff member has permission to access Target Market assign features
+ * (Assign column, Bulk Action Assign, and Filter By Assigned)
+ * Allowed only for staff with Managing Director and Board of Directors roles (or admin).
+ *
+ * @param string|int $staff_id
+ * @return bool
+ */
+function has_target_market_assign_permission($staff_id = '')
+{
+    if (empty($staff_id)) {
+        $staff_id = get_staff_user_id();
+    }
+    if (empty($staff_id)) {
+        return false;
+    }
+
+    if (is_admin($staff_id)) {
+        return true;
+    }
+
+    $staff = get_staff($staff_id);
+    if (!$staff || empty($staff->role)) {
+        return false;
+    }
+
+    // Role IDs: 2 = Managing Director, 9 = Director (Board of Directors)
+    if (in_array((int)$staff->role, [2, 9])) {
+        return true;
+    }
+
+    $CI = &get_instance();
+    $role = $CI->db->select('name')->where('roleid', $staff->role)->get(db_prefix() . 'roles')->row();
+    if ($role) {
+        $role_name = strtolower(trim($role->name));
+        $allowed_roles = [
+            'managing director',
+            'board of directors',
+            'director',
+            'board of director',
+        ];
+        if (in_array($role_name, $allowed_roles)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+function can_access_target_market_assign($staff_id = '')
+{
+    return has_target_market_assign_permission($staff_id);
+}

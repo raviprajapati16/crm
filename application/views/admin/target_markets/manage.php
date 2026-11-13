@@ -46,8 +46,8 @@
                                 <?php echo _l('import_customers'); ?></a>
                             <?php } ?> -->
                             <?php
-                            $staff = get_staff(get_staff_user_id());
-                            if ($staff && $staff->admin == 1) { // check if admin
+                            $current_staff = get_staff(get_staff_user_id());
+                            if ($current_staff && $current_staff->admin == 1) { // check if admin
                             ?>
                                 <?php if (has_permission('customers', '', 'create')) { ?>
                                     <!-- <a href="<?php echo admin_url('target_markets/client'); ?>"
@@ -237,6 +237,19 @@
                                 </div>
                             </div>
                         <?php } ?>
+                        <?php if (has_target_market_assign_permission()) { ?>
+                        <hr class="hr-panel-heading" />
+                        <div class="row mbot15">
+                            <div class="col-md-12">
+                                <p class="bold"><?php echo _l('filter_by'); ?></p>
+                            </div>
+                            <div class="col-md-2 leads-filter-column">
+                                <label for="view_assigned" class="control-label">Assigned</label>
+                                <?php echo render_select('view_assigned', $staff, array('staffid', array('firstname', 'lastname')), '', '', array('data-width' => '100%', 'data-none-selected-text' => _l('leads_dt_assigned')), array(), 'no-mbot'); ?>
+                            </div>
+                        </div>
+                        <div class="clearfix"></div>
+                        <?php } ?>
                         <hr class="hr-panel-heading" />
                         <a href="#" data-toggle="modal" data-target="#customers_bulk_action"
                             class="bulk-actions-btn table-btn hide"
@@ -262,6 +275,11 @@
                                             <p class="text-danger">
                                                 <?php echo _l('bulk_action_customers_groups_warning'); ?>
                                             </p>
+                                            <?php
+                                            if (has_target_market_assign_permission() && (has_permission('customers', '', 'edit') || has_permission('leads', '', 'edit'))) {
+                                                echo render_select('assign_to_target_market_bulk', $staff, array('staffid', array('firstname', 'lastname')), 'leads_dt_assigned');
+                                            }
+                                            ?>
                                         </div>
                                     </div>
                                     <div class="modal-footer">
@@ -333,6 +351,12 @@
                             //    'th_attrs' => array('class' => 'toggleable', 'id' => 'th-date-created')
                             // ),
                         );
+                        if (has_target_market_assign_permission()) {
+                            $_table_data[] = array(
+                                'name' => _l('leads_dt_assigned'),
+                                'th_attrs' => array('class' => 'toggleable', 'id' => 'th-assigned')
+                            );
+                        }
                         foreach ($_table_data as $_t) {
                             array_push($table_data, $_t);
                         }
@@ -363,6 +387,9 @@
             CustomersServerParams[$(this).attr('name')] = '[name="' + $(this).attr('name') + '"]';
         });
         CustomersServerParams['exclude_inactive'] = '[name="exclude_inactive"]:checked';
+        <?php if (has_target_market_assign_permission()) { ?>
+        CustomersServerParams['assigned'] = '[name="view_assigned"]';
+        <?php } ?>
 
         var tAPI = initDataTable('.table-clients', admin_url + 'target_markets/table', [0], [0], CustomersServerParams,
             <?php echo hooks()->apply_filters('customers_table_default_order', json_encode(array(2, 'asc'))); ?>
@@ -370,6 +397,11 @@
         $('input[name="exclude_inactive"]').on('change', function() {
             tAPI.ajax.reload();
         });
+        <?php if (has_target_market_assign_permission()) { ?>
+        $('select[name="view_assigned"]').on('change', function() {
+            tAPI.ajax.reload();
+        });
+        <?php } ?>
     });
 
     function customers_bulk_action(event) {
@@ -382,8 +414,15 @@
             var data = {};
             if (mass_delete == false || typeof(mass_delete) == 'undefined') {
                 data.groups = $('select[name="move_to_groups_customers_bulk[]"]').selectpicker('val');
+                if ($('select[name="assign_to_target_market_bulk"]').length > 0) {
+                    data.assigned = $('select[name="assign_to_target_market_bulk"]').val();
+                }
                 if (data.groups.length == 0) {
-                    data.groups = 'remove_all';
+                    if (typeof(data.assigned) == 'undefined' || data.assigned == '') {
+                        data.groups = 'remove_all';
+                    } else {
+                        data.groups = '';
+                    }
                 }
             } else {
                 data.mass_delete = true;

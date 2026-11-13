@@ -46,6 +46,8 @@ class Target_markets extends AdminController
         $data['contacts_logged_in_today'] = $this->clients_model->get_contacts('', 'last_login LIKE "' . date('Y-m-d') . '%"' . $whereContactsLoggedIn);
 
         $data['countries'] = $this->clients_model->get_clients_distinct_countries();
+        $this->load->model('staff_model');
+        $data['staff'] = $this->staff_model->get('', ['active' => 1]);
 
         $this->load->view('admin/target_markets/manage', $data);
     }
@@ -1030,20 +1032,41 @@ class Target_markets extends AdminController
         hooks()->do_action('before_do_bulk_action_for_customers');
         $total_deleted = 0;
         if ($this->input->post()) {
-            $ids    = $this->input->post('ids');
-            $groups = $this->input->post('groups');
+            $ids      = $this->input->post('ids');
+            $groups   = $this->input->post('groups');
+            $assigned = $this->input->post('assigned');
 
             if (is_array($ids)) {
+                $this->load->model('leads_model');
                 foreach ($ids as $id) {
                     if ($this->input->post('mass_delete')) {
                         if ($this->clients_model->delete($id)) {
                             $total_deleted++;
                         }
                     } else {
-                        if (!is_array($groups)) {
-                            $groups = false;
+                        if (!empty($groups)) {
+                            if (!is_array($groups)) {
+                                $groups = false;
+                            }
+                            $this->client_groups_model->sync_customer_groups($id, $groups);
                         }
-                        $this->client_groups_model->sync_customer_groups($id, $groups);
+
+                        if (!empty($assigned) && has_target_market_assign_permission()) {
+                            $client = $this->db->select('leadid')->where('userid', $id)->get(db_prefix() . 'clients')->row();
+                            if ($client && !empty($client->leadid)) {
+                                $lead_id = $client->leadid;
+                                $oldleadData = $this->leads_model->get($lead_id);
+
+                                $this->db->where('id', $lead_id);
+                                $this->db->update(db_prefix() . 'leads', ['assigned' => $assigned]);
+                                $this->leads_model->log_lead_activity($lead_id, " Updated Lead");
+
+                                $newleadData = $this->leads_model->get($lead_id);
+                                if ($oldleadData && $newleadData && $oldleadData->assigned != $newleadData->assigned) {
+                                    $this->leads_model->lead_assigned_member_notification($lead_id, $newleadData->assigned);
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -23,6 +23,10 @@ $aColumns = [
     db_prefix() . 'leads.lastcontact as lastcontact',
 ];
 
+if (has_target_market_assign_permission()) {
+    $aColumns[] = db_prefix() . 'staff.firstname as assigned_firstname';
+}
+
 $sIndexColumn = 'userid';
 $sTable = db_prefix() . 'clients';
 $where = ['AND ' . db_prefix() . 'clients.is_target_market=1'];
@@ -32,6 +36,7 @@ $filter = [];
 $join = [
     'LEFT JOIN ' . db_prefix() . 'contacts ON ' . db_prefix() . 'contacts.userid=' . db_prefix() . 'clients.userid AND ' . db_prefix() . 'contacts.is_primary=1',
     'LEFT JOIN ' . db_prefix() . 'leads ON ' . db_prefix() . 'leads.id=' . db_prefix() . 'clients.leadid',
+    'LEFT JOIN ' . db_prefix() . 'staff ON ' . db_prefix() . 'staff.staffid = ' . db_prefix() . 'leads.assigned',
 ];
 
 foreach ($custom_fields as $key => $field) {
@@ -165,6 +170,14 @@ if ($this->ci->input->post('my_customers')) {
     array_push($where, 'AND ' . db_prefix() . 'clients.userid IN (SELECT customer_id FROM ' . db_prefix() . 'customer_admins WHERE staff_id=' . get_staff_user_id() . ')');
 }
 
+if (has_target_market_assign_permission() && $this->ci->input->post('assigned')) {
+    if ($this->ci->input->post('assigned') == 'not_assigned') {
+        array_push($where, 'AND (' . db_prefix() . 'leads.assigned = 0 OR ' . db_prefix() . 'leads.assigned IS NULL)');
+    } else {
+        array_push($where, 'AND ' . db_prefix() . 'leads.assigned = ' . $this->ci->db->escape_str($this->ci->input->post('assigned')));
+    }
+}
+
 $aColumns = hooks()->apply_filters('customers_table_sql_columns', $aColumns);
 
 // Fix for big queries. Some hosting have max_join_limit
@@ -178,6 +191,8 @@ $result = data_tables_init($aColumns, $sIndexColumn, $sTable, $join, $where, [
     db_prefix() . 'contacts.lastname as lastname',
     db_prefix() . 'clients.zip as zip',
     'registration_confirmed',
+    db_prefix() . 'leads.assigned as assigned',
+    db_prefix() . 'staff.lastname as assigned_lastname',
 ]);
 
 $output = $result['output'];
@@ -258,6 +273,23 @@ foreach ($rResult as $aRow) {
 
     // Last Contact
     $row[] = ($aRow['lastcontact'] == '0000-00-00 00:00:00' || !is_date($aRow['lastcontact']) ? '' : '<span data-toggle="tooltip" data-title="' . _dt($aRow['lastcontact']) . '" class="text-has-action is-date">' . time_ago($aRow['lastcontact']) . '</span>');
+
+    // Assigned
+    if (has_target_market_assign_permission()) {
+        $assignedOutput = '';
+        if (!empty($aRow['assigned']) && $aRow['assigned'] != 0) {
+            $full_name = $aRow['assigned_firstname'] . ' ' . $aRow['assigned_lastname'];
+
+            $assignedOutput = '<a data-toggle="tooltip" data-title="' . $full_name . '" href="' . admin_url('profile/' . $aRow['assigned']) . '">' . staff_profile_image($aRow['assigned'], [
+                'staff-profile-image-small',
+            ]) . '</a>';
+
+            // For exporting
+            $assignedOutput .= '<span class="hide">' . $full_name . '</span>';
+        }
+
+        $row[] = $assignedOutput;
+    }
 
     // Toggle active/inactive customer
     // $toggleActive = '<div class="onoffswitch" data-toggle="tooltip" data-title="' . _l('customer_active_inactive_help') . '">
