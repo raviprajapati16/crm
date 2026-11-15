@@ -280,3 +280,51 @@ function app_init_settings_tabs()
         'position' => 125,
     ]);
 }
+
+/**
+ * Get office start time
+ * @return string
+ */
+function get_office_start_time()
+{
+    return get_option('office_start_time');
+}
+
+/**
+ * Get office end time
+ * @return string
+ */
+function get_office_end_time()
+{
+    return get_option('office_end_time');
+}
+
+/**
+ * Get office break duration
+ * @param  bool $in_minutes Whether to return break duration converted to minutes
+ * @return mixed
+ */
+function get_office_break_duration($in_minutes = false)
+{
+    $duration = get_option('break_duration');
+    $unit     = get_option('break_duration_unit');
+
+    if ($in_minutes && is_numeric($duration)) {
+        if ($unit === 'hours') {
+            return (float)$duration * 60;
+        }
+        return (float)$duration;
+    }
+
+    return $duration;
+}
+
+/**
+ * Get office break duration unit
+ * @return string
+ */
+function get_office_break_duration_unit()
+{
+    return get_option('break_duration_unit');
+}
+

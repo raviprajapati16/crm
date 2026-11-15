@@ -226,6 +226,50 @@ class Misc_model extends App_Model
         return $this->db->get(db_prefix() . 'taskstimers')->result_array();
     }
 
+    public function get_staff_today_logged_time($staff_id = '')
+    {
+        if ($staff_id == '') {
+            $staff_id = get_staff_user_id();
+        }
+
+        $beginOfDay = strtotime('midnight');
+        $endOfDay   = strtotime('tomorrow', $beginOfDay) - 1;
+
+        $this->db->select('start_time, end_time');
+        $this->db->where('staff_id', $staff_id);
+        $this->db->where('end_time IS NOT NULL');
+        $this->db->where('start_time <=', $endOfDay);
+        $this->db->where('end_time >=', $beginOfDay);
+
+        $timers = $this->db->get(db_prefix() . 'taskstimers')->result_array();
+
+        $total_seconds = 0;
+        foreach ($timers as $timer) {
+            $start = max((int) $timer['start_time'], $beginOfDay);
+            $end   = min((int) $timer['end_time'], time());
+            if ($end > $start) {
+                $total_seconds += ($end - $start);
+            }
+        }
+
+        return $total_seconds;
+    }
+
+    public function get_staff_today_timer_count($staff_id = '')
+    {
+        if ($staff_id == '') {
+            $staff_id = get_staff_user_id();
+        }
+
+        $beginOfDay = strtotime('midnight');
+        $endOfDay   = strtotime('tomorrow', $beginOfDay) - 1;
+
+        $this->db->where('staff_id', $staff_id);
+        $this->db->where('start_time BETWEEN ' . $beginOfDay . ' AND ' . $endOfDay);
+
+        return $this->db->count_all_results(db_prefix() . 'taskstimers');
+    }
+
     /**
      * Add reminder
      * @since  Version 1.0.2

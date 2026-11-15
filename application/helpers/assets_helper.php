@@ -61,9 +61,10 @@ function _init_admin_assets()
 
     $CI->app_scripts->add('common-js', 'assets/builds/common.js');
     $CI->app_scripts->add('libphonenumber-js', 'assets/builds/libphonenumber-max.js');
+    $core_main_js = $CI->app_scripts->core_file('assets/js', 'main.js');
     $CI->app_scripts->add(
         'app-js',
-        base_url($CI->app_scripts->core_file('assets/js', 'main.js')) . '?v=' . $CI->app_css->core_version(),
+        base_url($core_main_js) . '?v=' . $CI->app_css->core_version() . '.' . (file_exists(FCPATH . $core_main_js) ? filemtime(FCPATH . $core_main_js) : time()),
         'admin',
         ['vendor-js', 'datatables-js', 'bootstrap-select-js', 'tinymce-js', 'jquery-migrate-js', 'jquery-validation-js', 'moment-js', 'common-js']
     );
@@ -136,10 +137,11 @@ function add_favicon_link_asset($group = 'admin')
     }
 }
 
-function get_favicon_link(){
+function get_favicon_link()
+{
     $favIcon = get_option('favicon');
     if ($favIcon != '') {
-        return site_url('uploads/company/'.$favIcon);
+        return site_url('uploads/company/' . $favIcon);
     }
     return "";
 }

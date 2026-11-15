@@ -134,5 +134,48 @@
 		<?php echo render_input('settings[allowed_files]', 'settings_allowed_upload_file_types', get_option('allowed_files')); ?>
 		<hr />
 		<?php echo render_input('settings[auto_logout_minutes]', '<i class="fa fa-question-circle" data-toggle="tooltip" data-title="Blank or 0 will be consider as Auto Logout OFF" data-original-title="" title=""></i> Auto Logout (In Minutes)', get_option('auto_logout_minutes'), 'number') ?>
+		<hr />
+		<h4 class="bold">Office Timing & Working Hours</h4>
+		<div class="row">
+			<div class="col-md-6">
+				<div class="form-group" app-field-wrapper="settings[office_start_time]">
+					<label for="settings[office_start_time]" class="control-label">
+						<i class="fa fa-clock-o"></i> <?php echo _l('office_start_time'); ?>
+					</label>
+					<input type="time" id="settings[office_start_time]" name="settings[office_start_time]" class="form-control" value="<?php echo get_option('office_start_time'); ?>">
+					<span class="help-block text-muted" style="font-size: 12px;"><?php echo _l('office_start_time_help'); ?></span>
+				</div>
+			</div>
+			<div class="col-md-6">
+				<div class="form-group" app-field-wrapper="settings[office_end_time]">
+					<label for="settings[office_end_time]" class="control-label">
+						<i class="fa fa-clock-o"></i> <?php echo _l('office_end_time'); ?>
+					</label>
+					<input type="time" id="settings[office_end_time]" name="settings[office_end_time]" class="form-control" value="<?php echo get_option('office_end_time'); ?>">
+					<span class="help-block text-muted" style="font-size: 12px;"><?php echo _l('office_end_time_help'); ?></span>
+				</div>
+			</div>
+		</div>
+		<div class="row">
+			<div class="col-md-12">
+				<div class="form-group" app-field-wrapper="settings[break_duration]">
+					<label for="settings[break_duration]" class="control-label">
+						<i class="fa fa-coffee"></i> <?php echo _l('break_duration'); ?>
+					</label>
+					<div class="row">
+						<div class="col-md-8 col-xs-7">
+							<input type="number" id="settings[break_duration]" name="settings[break_duration]" class="form-control" min="0" step="any" placeholder="e.g. 60 or 1" value="<?php echo get_option('break_duration'); ?>">
+						</div>
+						<div class="col-md-4 col-xs-5">
+							<select name="settings[break_duration_unit]" id="settings[break_duration_unit]" class="selectpicker" data-width="100%">
+								<option value="minutes" <?php if (get_option('break_duration_unit') == 'minutes' || get_option('break_duration_unit') == '') { echo 'selected'; } ?>><?php echo _l('minutes'); ?></option>
+								<option value="hours" <?php if (get_option('break_duration_unit') == 'hours') { echo 'selected'; } ?>><?php echo _l('hours'); ?></option>
+							</select>
+						</div>
+					</div>
+					<span class="help-block text-muted" style="font-size: 12px; margin-top: 5px;"><?php echo _l('break_duration_help'); ?></span>
+				</div>
+			</div>
+		</div>
 	</div>
 </div>

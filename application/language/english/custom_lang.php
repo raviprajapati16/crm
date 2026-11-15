@@ -15,3 +15,12 @@ $lang['company_vat_number']                     = 'GST Number';*/
 $lang['target_markets'] = 'Target Markets';
 $lang['target_market'] = 'Target Market';
 $lang['new_target_market'] = 'New Target Market';
+
+// Office Timing & Break Duration Settings
+$lang['office_start_time']      = 'Office Start Time';
+$lang['office_start_time_help'] = "Set the office's daily starting time.";
+$lang['office_end_time']        = 'Office End Time';
+$lang['office_end_time_help']   = "Set the office's daily closing time.";
+$lang['break_duration']         = 'Break Duration';
+$lang['break_duration_unit']    = 'Break Duration Unit';
+$lang['break_duration_help']    = 'Specify the break duration in hours or minutes (e.g. 60 Minutes or 1 Hour).';

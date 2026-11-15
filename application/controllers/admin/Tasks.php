@@ -537,8 +537,10 @@ class Tasks extends AdminController
     {
         $data['startedTimers'] = $this->misc_model->get_staff_started_timers();
         $_data['html']         = $this->load->view('admin/tasks/started_timers', $data, true);
-        $_data['total_timers'] = count($data['startedTimers']);
-        $_data['timers']       = $data['startedTimers'];
+        $_data['total_timers']      = count($data['startedTimers']);
+        $_data['timers']            = $data['startedTimers'];
+        $_data['today_logged_time'] = $this->misc_model->get_staff_today_logged_time();
+        $_data['today_timer_count'] = $this->misc_model->get_staff_today_timer_count();
 
         $timers = json_encode($_data);
         if ($return) {

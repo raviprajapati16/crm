@@ -33,7 +33,11 @@ function init_head($aside = true)
 {
     $CI = &get_instance();
     $CI->load->view('admin/includes/head');
-    $CI->load->view('admin/includes/header', ['startedTimers' => $CI->misc_model->get_staff_started_timers()]);
+    $CI->load->view('admin/includes/header', [
+        'startedTimers'     => $CI->misc_model->get_staff_started_timers(),
+        'today_logged_time' => $CI->misc_model->get_staff_today_logged_time(),
+        'today_timer_count' => $CI->misc_model->get_staff_today_timer_count(),
+    ]);
     $CI->load->view('admin/includes/setup_menu');
     //$CI->load->view('admin/settings/includes/tatatel_js');
     if ($aside == true) {

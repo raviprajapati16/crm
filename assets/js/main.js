@@ -2386,7 +2386,7 @@ $(function () {
                     response['billing_shipping'][0]['shipping_country'],
                     response['billing_shipping'][0]['shipping_state'],
                     response['billing_shipping'][0]['shipping_city'],
-                    function() {
+                    function () {
                         if (typeof renderInvoiceShipToAddress === 'function') {
                             renderInvoiceShipToAddress();
                         }
@@ -2402,7 +2402,7 @@ $(function () {
             if (typeof cacheInvoiceShippingField === 'function') {
                 var _sbs = response['billing_shipping'][0];
                 if (_sbs['shipping_street']) cacheInvoiceShippingField('shipping_street', _sbs['shipping_street']);
-                if (_sbs['shipping_zip'])    cacheInvoiceShippingField('shipping_zip',    _sbs['shipping_zip']);
+                if (_sbs['shipping_zip']) cacheInvoiceShippingField('shipping_zip', _sbs['shipping_zip']);
                 if (_sbs['shipping_notify_party']) cacheInvoiceShippingField('shipping_notify_party', _sbs['shipping_notify_party']);
             }
 
@@ -5319,7 +5319,8 @@ function timer_action(e, task_id, timer_id, adminStop) {
         return false;
     }
 
-    $(e).addClass('disabled');
+    var $clickedBtn = $(e);
+    $clickedBtn.addClass('disabled');
 
     var data = {};
     data.task_id = task_id;
@@ -5332,6 +5333,8 @@ function timer_action(e, task_id, timer_id, adminStop) {
         reqUrl += '&admin_stop=' + adminStop;
     }
     $.post(reqUrl, data).done(function (response) {
+        $clickedBtn.removeClass('disabled').prop('disabled', false).removeAttr('disabled');
+        $('#live-timer-start-btn, #live-timer-stop-btn').removeClass('disabled').prop('disabled', false).removeAttr('disabled');
         response = JSON.parse(response);
 
         // Timer action, stopping from staff/member/id
@@ -5349,6 +5352,9 @@ function timer_action(e, task_id, timer_id, adminStop) {
 
         $('.popover-top-timer-note').popover('hide');
         reload_tasks_tables();
+    }).fail(function () {
+        $clickedBtn.removeClass('disabled').prop('disabled', false).removeAttr('disabled');
+        $('#live-timer-start-btn, #live-timer-stop-btn').removeClass('disabled').prop('disabled', false).removeAttr('disabled');
     });
 }
 
@@ -5431,16 +5437,62 @@ function _init_timers_top_html(data) {
     $('#started-timers-top').html(data.html);
 
     var $liveTimerContainer = $('#header-live-timer');
+    var $countdown = $('#live-timer-countdown');
+    var $stopBtn = $('#live-timer-stop-btn');
+    var $startBtn = $('#live-timer-start-btn');
+
+    $stopBtn.removeClass('disabled').prop('disabled', false).removeAttr('disabled');
+    $startBtn.removeClass('disabled').prop('disabled', false).removeAttr('disabled');
+
+    $('.tooltip').remove();
+    $stopBtn.removeAttr('data-toggle').removeAttr('title').removeAttr('data-original-title');
+    $startBtn.removeAttr('data-toggle').removeAttr('title').removeAttr('data-original-title');
+
+    var todayLoggedTime = (typeof data.today_logged_time !== 'undefined')
+        ? parseInt(data.today_logged_time)
+        : (parseInt($countdown.attr('data-accumulated-seconds')) || 0);
+
     if (data.total_timers > 0 && data.timers && data.timers.length > 0) {
         var activeTimer = data.timers[0];
-        $('#live-timer-countdown').attr('data-start-time', activeTimer.start_time);
         var tId = activeTimer.task_id ? activeTimer.task_id : '0';
-        $('#live-timer-stop-btn').attr('onclick', 'timer_action(this, ' + tId + ', ' + activeTimer.id + '); return false;');
-        $('#live-timer-stop-btn').data('note', activeTimer.note ? activeTimer.note : '');
+
+        $countdown.attr('data-start-time', activeTimer.start_time);
+        $countdown.attr('data-accumulated-seconds', todayLoggedTime);
+
+        $stopBtn.attr('onclick', 'timer_action(this, ' + tId + ', ' + activeTimer.id + '); return false;');
+        $stopBtn.data('note', activeTimer.note ? activeTimer.note : '');
+        $stopBtn.removeClass('disabled').prop('disabled', false).removeAttr('disabled').show();
+        $startBtn.hide();
+
+        var start = parseInt(activeTimer.start_time);
+        var now = Math.floor(Date.now() / 1000);
+        var elapsed = Math.max(0, now - start);
+        var totalSeconds = todayLoggedTime + elapsed;
+        var hours = Math.floor(totalSeconds / 3600);
+        var minutes = Math.floor((totalSeconds % 3600) / 60);
+        var seconds = totalSeconds % 60;
+        var timeStr = (hours < 10 ? '0' : '') + hours + ':' +
+            (minutes < 10 ? '0' : '') + minutes + ':' +
+            (seconds < 10 ? '0' : '') + seconds;
+        $countdown.text(timeStr);
+
         $liveTimerContainer.css('display', 'flex');
     } else {
-        $liveTimerContainer.css('display', 'none');
-        $('#live-timer-countdown').attr('data-start-time', '');
+        $countdown.attr('data-start-time', '');
+        $countdown.attr('data-accumulated-seconds', todayLoggedTime);
+
+        var hours = Math.floor(todayLoggedTime / 3600);
+        var minutes = Math.floor((todayLoggedTime % 3600) / 60);
+        var seconds = todayLoggedTime % 60;
+        var timeStr = (hours < 10 ? '0' : '') + hours + ':' +
+            (minutes < 10 ? '0' : '') + minutes + ':' +
+            (seconds < 10 ? '0' : '') + seconds;
+        $countdown.text(timeStr);
+
+        $stopBtn.hide();
+        $startBtn.removeClass('disabled').prop('disabled', false).removeAttr('disabled').show();
+
+        $liveTimerContainer.css('display', 'flex');
     }
 }
 
@@ -5452,11 +5504,12 @@ $(function () {
         if (startTime && startTime !== '') {
             var start = parseInt(startTime);
             var now = Math.floor(Date.now() / 1000);
-            var elapsed = now - start;
-            if (elapsed < 0) elapsed = 0;
-            var hours = Math.floor(elapsed / 3600);
-            var minutes = Math.floor((elapsed % 3600) / 60);
-            var seconds = elapsed % 60;
+            var elapsed = Math.max(0, now - start);
+            var accumulated = parseInt($countdown.attr('data-accumulated-seconds') || 0);
+            var totalSeconds = accumulated + elapsed;
+            var hours = Math.floor(totalSeconds / 3600);
+            var minutes = Math.floor((totalSeconds % 3600) / 60);
+            var seconds = totalSeconds % 60;
             var timeStr = (hours < 10 ? '0' : '') + hours + ':' +
                 (minutes < 10 ? '0' : '') + minutes + ':' +
                 (seconds < 10 ? '0' : '') + seconds;
