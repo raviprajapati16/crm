@@ -209,7 +209,7 @@
                         <div class="expense-meta">
                             Merchant: <?= $merchant['name'] ?><br>
                             Expense Location: <?= getExpenseLocation($expense['expense_city']) ?><br>
-                            Billed: <?= ($expense['billable'] == 1) ? 'Yes' : 'No'  ?><br>
+                            Billed: <?= ($expense['billable'] == 1) ? 'Yes' : 'No'  ?>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Reimbursable: <?= (isset($expense['reimbursement']) && $expense['reimbursement'] == 1) ? 'Yes' : 'No' ?><br>
                             <?= ($expense['reference']) ? "Reference: ".$expense['reference'] : ""  ?><br>
                         </div>
                     </td>

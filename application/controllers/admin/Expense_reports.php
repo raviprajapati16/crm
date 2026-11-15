@@ -632,12 +632,16 @@ class Expense_reports extends AdminController
                             $imagick->clear();
                             $imagick->destroy();
                         } catch (Exception $e) {
-
                         }
 
                         $report['expenses_data'][$key]['receipts'] = $receipts;
                     } else {
-                        $report['expenses_data'][$key]['receipts'][] = site_url('uploads/expenses/' . $expense['id'] . '/' . $attachment->file_name);
+                        $receiptUrl = site_url('uploads/expenses/' . $expense['id'] . '/' . $attachment->file_name);
+                        $orientedUrl = $this->get_oriented_receipt_image($filePath, $expense['id']);
+                        if ($orientedUrl) {
+                            $receiptUrl = $orientedUrl;
+                        }
+                        $report['expenses_data'][$key]['receipts'][] = $receiptUrl;
                     }
                 }
             }
@@ -653,5 +657,103 @@ class Expense_reports extends AdminController
             $response['message'] = $e->getMessage();
         }
         echo json_encode($response);
+    }
+
+    protected function get_oriented_receipt_image($filePath, $expense_id)
+    {
+        if (empty($filePath) || !file_exists($filePath) || !is_file($filePath)) {
+            return false;
+        }
+
+        if (!function_exists('exif_read_data') || !function_exists('imagecreatefromstring')) {
+            return false;
+        }
+
+        $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'jpe', 'jfif', 'tiff', 'tif'])) {
+            return false;
+        }
+
+        try {
+            $exif = @exif_read_data($filePath);
+            if (empty($exif['Orientation']) || (int)$exif['Orientation'] <= 1) {
+                return false;
+            }
+
+            $orientation = (int)$exif['Orientation'];
+            $fileData = @file_get_contents($filePath);
+            if (!$fileData) {
+                return false;
+            }
+
+            $image = @imagecreatefromstring($fileData);
+            if (!$image) {
+                return false;
+            }
+
+            $modified = false;
+            switch ($orientation) {
+                case 2:
+                    if (function_exists('imageflip')) {
+                        imageflip($image, IMG_FLIP_HORIZONTAL);
+                        $modified = true;
+                    }
+                    break;
+                case 3:
+                    $image = imagerotate($image, 180, 0);
+                    $modified = true;
+                    break;
+                case 4:
+                    if (function_exists('imageflip')) {
+                        imageflip($image, IMG_FLIP_VERTICAL);
+                        $modified = true;
+                    }
+                    break;
+                case 5:
+                    if (function_exists('imageflip')) {
+                        imageflip($image, IMG_FLIP_HORIZONTAL);
+                    }
+                    $image = imagerotate($image, 270, 0);
+                    $modified = true;
+                    break;
+                case 6:
+                    // 90 degrees CW (in GD, imagerotate angle 270 rotates 90 CW)
+                    $image = imagerotate($image, 270, 0);
+                    $modified = true;
+                    break;
+                case 7:
+                    if (function_exists('imageflip')) {
+                        imageflip($image, IMG_FLIP_HORIZONTAL);
+                    }
+                    $image = imagerotate($image, 90, 0);
+                    $modified = true;
+                    break;
+                case 8:
+                    // 270 degrees CW / 90 degrees CCW (in GD, imagerotate angle 90 rotates 90 CCW)
+                    $image = imagerotate($image, 90, 0);
+                    $modified = true;
+                    break;
+            }
+
+            if ($modified && $image) {
+                $tempDir = FCPATH . 'uploads/temp_mail_attachments/';
+                if (!is_dir($tempDir)) {
+                    @mkdir($tempDir, 0755, true);
+                }
+                $outputRel = 'uploads/temp_mail_attachments/receipt_oriented_' . $expense_id . '_' . time() . '.jpg';
+                $outputPath = FCPATH . $outputRel;
+                if (imagejpeg($image, $outputPath, 92)) {
+                    imagedestroy($image);
+                    return site_url($outputRel);
+                }
+                imagedestroy($image);
+            } elseif ($image) {
+                imagedestroy($image);
+            }
+        } catch (Exception $e) {
+            // Silently fall back to original file URL on any error
+        }
+
+        return false;
     }
 }
