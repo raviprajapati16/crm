@@ -72,6 +72,7 @@ class Cron_model extends App_Model
             $this->googlesheet_assignleads();
 
             $this->stop_forgotten_timers();
+            $this->handle_office_hours_end();
             $this->staff_reminders();
             $this->events();
             $this->tasks_reminders();
@@ -2133,5 +2134,118 @@ class Cron_model extends App_Model
             
             log_activity("Cron: Automatically stopped forgotten timer [ID: " . $timer['id'] . ", Staff: " . $staff_name . "]");
         }
+    }
+
+    /**
+     * Automatically log out users and stop active timers when office working hours end
+     *
+     * @param bool $force Force execution regardless of current time or last executed cycle
+     * @return array Summary of actions performed
+     */
+    public function handle_office_hours_end($force = false)
+    {
+        $result = [
+            'status'         => 'skipped',
+            'timers_stopped' => 0,
+            'sessions_reset' => 0,
+            'message'        => '',
+        ];
+
+        // Check if auto logout / stop timer feature is enabled (defaults to 1 if not set)
+        if (get_option('auto_stop_timers_and_logout_on_office_close') === '0' && !$force) {
+            $result['message'] = 'Feature disabled in settings.';
+            return $result;
+        }
+
+        $office_start_time = get_option('office_start_time');
+        $office_end_time   = get_option('office_end_time');
+
+        if (empty($office_end_time) || empty($office_start_time)) {
+            $result['message'] = 'Office start or end time is not configured.';
+            return $result;
+        }
+
+        $current_hi = date('H:i');
+        $today_date = date('Y-m-d');
+
+        $is_overnight = ($office_start_time > $office_end_time);
+
+        // Determine if current time is outside working hours
+        if ($is_overnight) {
+            // Overnight shift (e.g. 20:00 to 06:00): outside working hours is >= end AND < start
+            $is_outside_hours = ($current_hi >= $office_end_time && $current_hi < $office_start_time);
+        } else {
+            // Normal daytime shift (e.g. 09:00 to 18:00): outside working hours is >= end OR < start
+            $is_outside_hours = ($current_hi >= $office_end_time || $current_hi < $office_start_time);
+        }
+
+        if (!$is_outside_hours && !$force) {
+            $result['message'] = 'Within office working hours. No action required.';
+            return $result;
+        }
+
+        // Unique cycle identifier for today's closing period
+        $cycle_id = $today_date . '_' . $office_end_time;
+        $last_cycle = get_option('office_hours_last_logout_cycle');
+        $is_new_closing_cycle = ($last_cycle !== $cycle_id);
+
+        $stopped_count = 0;
+        $note_text = _l('timer_auto_stopped_office_hours_ended');
+        if (empty($note_text) || $note_text === 'timer_auto_stopped_office_hours_ended') {
+            $note_text = 'Automatically stopped because office working hours ended.';
+        }
+
+        // 1. Stop all active timers
+        $this->db->where('end_time IS NULL', null, false);
+        $active_timers = $this->db->get(db_prefix() . 'taskstimers')->result_array();
+
+        if (!empty($active_timers)) {
+            $office_end_timestamp = strtotime($today_date . ' ' . $office_end_time);
+
+            foreach ($active_timers as $timer) {
+                $timer_start = (int)$timer['start_time'];
+                if ($timer_start <= $office_end_timestamp) {
+                    $end_time = $office_end_timestamp;
+                } else {
+                    $end_time = time();
+                }
+
+                $existing_note = trim((string)$timer['note']);
+                $new_note = $existing_note !== '' ? $existing_note . ' - ' . $note_text : $note_text;
+
+                $this->db->where('id', $timer['id']);
+                $this->db->update(db_prefix() . 'taskstimers', [
+                    'end_time' => $end_time,
+                    'note'     => $new_note,
+                ]);
+
+                $staff_name = get_staff_full_name($timer['staff_id']);
+                log_activity("Cron: Automatically stopped active timer [ID: {$timer['id']}, Task ID: {$timer['task_id']}, Staff: {$staff_name}] because office working hours ended.");
+                $stopped_count++;
+            }
+        }
+
+        // 2. Perform logout for logged-in users on new closing cycle (or forced)
+        $sessions_cleared = 0;
+        if ($is_new_closing_cycle || $force) {
+            if ($this->db->table_exists(db_prefix() . 'sessions')) {
+                $sessions_cleared = $this->db->count_all_results(db_prefix() . 'sessions');
+                $this->db->empty_table(db_prefix() . 'sessions');
+            }
+
+            if ($this->db->table_exists(db_prefix() . 'user_auto_login')) {
+                $this->db->empty_table(db_prefix() . 'user_auto_login');
+            }
+
+            update_option('office_hours_last_logout_cycle', $cycle_id);
+            log_activity("Cron: Office closing time reached ({$office_end_time}). Automatically logged out all users and stopped {$stopped_count} active timer(s).");
+        }
+
+        $result['status']         = 'executed';
+        $result['timers_stopped'] = $stopped_count;
+        $result['sessions_reset'] = $sessions_cleared;
+        $result['message']        = "Office hours end handled. Stopped {$stopped_count} timer(s), cleared {$sessions_cleared} session(s).";
+
+        return $result;
     }
 }

@@ -171,6 +171,10 @@ class Staff extends AdminController
 
     public function timesheets()
     {
+        if (!has_permission('timesheets_overview', '', 'view')) {
+            access_denied('Timesheets Overview');
+        }
+
         $data['view_all'] = false;
         if (is_admin() && $this->input->get('view') == 'all') {
             $data['staff_members_with_timesheets'] = $this->db->query('SELECT DISTINCT staff_id FROM ' . db_prefix() . 'taskstimers WHERE staff_id !=' . get_staff_user_id())->result_array();
@@ -178,7 +182,11 @@ class Staff extends AdminController
         }
 
         if ($this->input->is_ajax_request()) {
-            $this->app->get_table_data('staff_timesheets', ['view_all' => $data['view_all']]);
+            if ($this->input->post('table_type') == 'daily' || $this->input->get('table_type') == 'daily') {
+                $this->app->get_table_data('staff_timesheets_daily', ['view_all' => $data['view_all']]);
+            } else {
+                $this->app->get_table_data('staff_timesheets', ['view_all' => $data['view_all']]);
+            }
         }
 
         if ($data['view_all'] == false) {

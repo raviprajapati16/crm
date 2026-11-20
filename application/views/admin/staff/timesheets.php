@@ -65,6 +65,8 @@
                               </select>
                            </div>
                         </div>
+                     <?php } else { ?>
+                        <input type="hidden" name="staff_id" id="staff_id" value="<?php echo get_staff_user_id(); ?>">
                      <?php } ?>
                      <!--
                      <div class="col-md-5ths">
@@ -99,37 +101,81 @@
                      </div>
                   </div>
                   <div class="clearfix"></div>
-                  <table class="table table-timesheets-report">
-                     <thead>
-                        <tr>
-                           <th>S.No.</th>
-                           <?php if (isset($view_all)) { ?>
-                              <th><?php echo _l('staff_member'); ?></th>
-                           <?php } ?>
-                           <th><?php echo _l('timesheet_tags'); ?></th>
-                           <th class="t-start-time"><?php echo _l('project_timesheet_start_time'); ?></th>
-                           <th class="t-end-time"><?php echo _l('project_timesheet_end_time'); ?></th>
-                           <th width="150px;"><?php echo _l('note'); ?></th>
-                           <th><?php echo _l('time_h'); ?></th>
-                           <th><?php echo _l('time_decimal'); ?></th>
-                        </tr>
-                     </thead>
-                     <tbody></tbody>
-                     <tfoot>
-                        <tr>
-                           <?php if (isset($view_all)) { ?>
-                              <td></td>
-                           <?php } ?>
-                           <td></td>
-                           <td></td>
-                           <td></td>
-                           <td></td>
-                           <td></td>
-                           <td class="total_logged_time_timesheets_staff_h"></td>
-                           <td class="total_logged_time_timesheets_staff_d"></td>
-                        </tr>
-                     </tfoot>
-                  </table>
+                  <div class="horizontal-scrollable-tabs mbot15">
+                     <div class="scroller arrow-left"><i class="fa fa-angle-left"></i></div>
+                     <div class="scroller arrow-right"><i class="fa fa-angle-right"></i></div>
+                     <div class="horizontal-tabs">
+                        <ul class="nav nav-tabs nav-tabs-horizontal" role="tablist">
+                           <li role="presentation" class="active">
+                              <a href="#tab_detailed_timesheets" aria-controls="tab_detailed_timesheets" role="tab" data-toggle="tab">
+                                 <i class="fa fa-clock-o"></i> <?php echo _l('detailed_timesheets'); ?>
+                              </a>
+                           </li>
+                           <li role="presentation">
+                              <a href="#tab_daily_timesheets" aria-controls="tab_daily_timesheets" role="tab" data-toggle="tab">
+                                 <i class="fa fa-calendar-check-o"></i> <?php echo _l('daily_working_hours'); ?>
+                              </a>
+                           </li>
+                        </ul>
+                     </div>
+                  </div>
+
+                  <div class="tab-content">
+                     <div role="tabpanel" class="tab-pane active" id="tab_detailed_timesheets">
+                        <table class="table table-timesheets-report">
+                           <thead>
+                              <tr>
+                                 <th>S.No.</th>
+                                 <?php if (isset($view_all)) { ?>
+                                    <th><?php echo _l('staff_member'); ?></th>
+                                 <?php } ?>
+                                 <th width="150px;"><?php echo _l('start_time_note'); ?></th>
+                                 <th class="t-start-time"><?php echo _l('project_timesheet_start_time'); ?></th>
+                                 <th class="t-end-time"><?php echo _l('project_timesheet_end_time'); ?></th>
+                                 <th width="150px;"><?php echo _l('note'); ?></th>
+                                 <th><?php echo _l('time_h'); ?></th>
+                              </tr>
+                           </thead>
+                           <tbody></tbody>
+                           <tfoot>
+                              <tr>
+                                 <?php if (isset($view_all)) { ?>
+                                    <td></td>
+                                 <?php } ?>
+                                 <td></td>
+                                 <td></td>
+                                 <td></td>
+                                 <td></td>
+                                 <td></td>
+                                 <td class="total_logged_time_timesheets_staff_h"></td>
+                              </tr>
+                           </tfoot>
+                        </table>
+                     </div>
+
+                     <div role="tabpanel" class="tab-pane" id="tab_daily_timesheets">
+                        <input type="hidden" name="table_type_daily" id="table_type_daily" value="daily">
+                        <table class="table table-daily-timesheets-report">
+                           <thead>
+                              <tr>
+                                 <th>S.No.</th>
+                                 <th><?php echo _l('staff_member'); ?></th>
+                                 <th><?php echo _l('date'); ?></th>
+                                 <th><?php echo _l('total_hours'); ?> (<?php echo _l('daily_working_hours'); ?>)</th>
+                              </tr>
+                           </thead>
+                           <tbody></tbody>
+                           <tfoot>
+                              <tr>
+                                 <td></td>
+                                 <td></td>
+                                 <td class="text-right bold"><?php echo _l('total'); ?>:</td>
+                                 <td class="bold total_daily_logged_time_h"></td>
+                              </tr>
+                           </tfoot>
+                        </table>
+                     </div>
+                  </div>
                </div>
             </div>
          </div>
@@ -182,9 +228,12 @@
       };
 
       var timesheetsTable = $('.table-timesheets-report');
+      var dailyTimesheetsTable = $('.table-daily-timesheets-report');
+
       $('#apply_filters_timesheets').on('click', function(e) {
          e.preventDefault();
          timesheetsTable.DataTable().ajax.reload();
+         dailyTimesheetsTable.DataTable().ajax.reload();
       });
 
 /*
@@ -221,6 +270,35 @@
                                                                                                                            echo 2;
                                                                                                                         } ?>, 'desc']);
 
+      var Daily_Timesheets_ServerParams = {};
+      Daily_Timesheets_ServerParams['range'] = '[name="range"]';
+      Daily_Timesheets_ServerParams['period-from'] = '[name="period-from"]';
+      Daily_Timesheets_ServerParams['period-to'] = '[name="period-to"]';
+      Daily_Timesheets_ServerParams['staff_id'] = '[name="staff_id"]';
+      Daily_Timesheets_ServerParams['project_id'] = 'select#project_id';
+      Daily_Timesheets_ServerParams['clientid'] = 'select#clientid';
+      Daily_Timesheets_ServerParams['table_type'] = '#table_type_daily';
+
+      initDataTable('.table-daily-timesheets-report', window.location.href, [0], [0], Daily_Timesheets_ServerParams, [2, 'desc']);
+
+      dailyTimesheetsTable.on('draw.dt', function() {
+         var dt = $(this).DataTable();
+         var json = dt.ajax.json();
+         if (json && json.logged_time) {
+            $(this).find('tfoot td.total_daily_logged_time_h').html(json.logged_time.total_logged_time_h);
+         }
+      });
+
+      $('a[data-toggle="tab"]').on('shown.bs.tab', function(e) {
+         $($.fn.dataTable.tables(true)).DataTable().columns.adjust();
+         var targetTab = $(e.target).attr('href');
+         if (targetTab === '#tab_daily_timesheets') {
+            dailyTimesheetsTable.DataTable().ajax.reload(null, false);
+         } else if (targetTab === '#tab_detailed_timesheets') {
+            timesheetsTable.DataTable().ajax.reload(null, false);
+         }
+      });
+
       init_ajax_project_search_by_customer_id();
 
       $('#clientid').on('change', function() {
@@ -253,7 +331,6 @@
          var chartType = TimesheetsTable.ajax.json().chart_type;
          $(this).find('tfoot').addClass('bold');
          $(this).find('tfoot td.total_logged_time_timesheets_staff_h').html("<?php echo _l('total_logged_hours_by_staff'); ?>: " + logged_time.total_logged_time_h);
-         $(this).find('tfoot td.total_logged_time_timesheets_staff_d').html("<?php echo _l('total_logged_hours_by_staff'); ?>: " + logged_time.total_logged_time_d);
          if (typeof(timesheetsChart) !== 'undefined') {
             timesheetsChart.destroy();
          }
@@ -280,8 +357,8 @@
          }
 
          var selected_staff_member = staff_member_select.val();
-         var selected_staff_member_name = staff_member_select.find('option:selected').text();
-         chartOptions.data.datasets[0].label = $('select[name="range"] option:selected').text() + (selected_staff_member != '' && selected_staff_member != undefined ? ' - ' + selected_staff_member_name : '');
+         var selected_staff_member_name = staff_member_select.is('select') ? staff_member_select.find('option:selected').text() : '';
+         chartOptions.data.datasets[0].label = $('select[name="range"] option:selected').text() + (selected_staff_member != '' && selected_staff_member != undefined && selected_staff_member_name != '' ? ' - ' + selected_staff_member_name : '');
          setTimeout(function() {
             timesheetsChart = new Chart(ctx, chartOptions);
          }, 30);
@@ -298,7 +375,8 @@
       } else {
          _temp = _range_heading + ' (' + $('input[name="period-from"]').val() + ' - ' + $('input[name="period-to"]').val() + ') ';
       }
-      $('head title').html(_temp + (staff_member_select.find('option:selected').text() != '' ? ' - ' + staff_member_select.find('option:selected').text() : ''));
+      var selected_staff_member_name = staff_member_select.is('select') ? staff_member_select.find('option:selected').text() : '';
+      $('head title').html(_temp + (selected_staff_member_name != '' ? ' - ' + selected_staff_member_name : ''));
    }
 </script>
 </body>

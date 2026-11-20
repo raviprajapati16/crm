@@ -1011,11 +1011,17 @@ class Tasks extends AdminController
         // Timer is being started or stopped; either way, they satisfied the requirement of interacting with the timer on first login.
         $this->session->unset_userdata('first_login_check_timer');
 
+        $note = $this->input->post('note');
+        if ((!$note || trim($note) === '') && $this->input->post('start_time_note')) {
+            $note = $this->input->post('start_time_note');
+        }
+        $formatted_note = ($note !== null && $note !== '') ? nl2br(trim($note)) : '';
+
         echo json_encode([
             'success' => $this->tasks_model->timer_tracking(
                 $task_id,
                 $this->input->post('timer_id'),
-                nl2br($this->input->post('note')),
+                $formatted_note,
                 $adminStop
             ),
             'taskHtml' => $this->input->get('single_task') === 'true' ? $this->get_task_data($task_id, true) : '',

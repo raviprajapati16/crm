@@ -175,8 +175,19 @@
                            $timers_found = true; ?>
                            <tr>
                               <td>
-                                 <?php if ($timesheet['note']) {
-                                    echo '<i class="fa fa-comment" data-html="true" data-placement="right" data-toggle="tooltip" data-title="' . html_escape($timesheet['note']) . '"></i>';
+                                 <?php
+                                 $timesheetTooltip = '';
+                                 if (!empty($timesheet['start_time_note'])) {
+                                     $timesheetTooltip .= '<b>' . _l('start_time_note') . ':</b> ' . html_escape($timesheet['start_time_note']);
+                                 }
+                                 if (!empty($timesheet['note'])) {
+                                     if ($timesheetTooltip != '') {
+                                         $timesheetTooltip .= '<br />';
+                                     }
+                                     $timesheetTooltip .= '<b>' . _l('note') . ':</b> ' . html_escape($timesheet['note']);
+                                 }
+                                 if ($timesheetTooltip != '') {
+                                     echo '<i class="fa fa-comment" data-html="true" data-placement="right" data-toggle="tooltip" data-title="' . $timesheetTooltip . '"></i> ';
                                  }
                                  ?>
                                  <a href="<?php echo admin_url('staff/profile/' . $timesheet['staff_id']); ?>"

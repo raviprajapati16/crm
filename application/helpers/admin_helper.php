@@ -404,6 +404,8 @@ function render_admin_js_variables()
         'search_ajax_placeholder'                                 => _l('search_ajax_placeholder'),
         'currently_selected'                                      => _l('currently_selected'),
         'task_stop_timer'                                         => _l('task_stop_timer'),
+        'task_start_timer'                                        => _l('task_start_timer'),
+        'start_time_note'                                         => _l('start_time_note'),
         'dt_button_column_visibility'                             => _l('dt_button_column_visibility'),
         'note'                                                    => _l('note'),
         'search_tasks'                                            => _l('search_tasks'),

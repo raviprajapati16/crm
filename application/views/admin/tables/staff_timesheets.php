@@ -28,35 +28,35 @@ if ($v && strpos($v->version, '5.7') !== false) {
     }
     $aColumns = [
         'ANY_VALUE(' . db_prefix() . 'taskstimers.id) as id',
-        'ANY_VALUE((SELECT GROUP_CONCAT(name SEPARATOR ",") FROM ' . db_prefix() . 'taggables JOIN ' . db_prefix() . 'tags ON ' . db_prefix() . 'taggables.tag_id = ' . db_prefix() . 'tags.id WHERE rel_id = ' . db_prefix() . 'taskstimers.id and rel_type="timesheet" ORDER by tag_order ASC)) as tags',
+        'ANY_VALUE(' . db_prefix() . 'taskstimers.start_time_note) as start_time_note',
         'ANY_VALUE(start_time) as start_time',
         'ANY_VALUE(end_time) as end_time',
         'ANY_VALUE(note) as note',
         'ANY_VALUE(end_time - start_time) as time_h',
-        'ANY_VALUE(end_time - start_time) as time_d',
     ];
 } else {
     $staffIdSelect = 'CONCAT(firstname, \' \', lastname) as staff_name';
 
     $aColumns = [
         db_prefix() . 'taskstimers.id as id',
-        '(SELECT GROUP_CONCAT(name SEPARATOR ",") FROM ' . db_prefix() . 'taggables JOIN ' . db_prefix() . 'tags ON ' . db_prefix() . 'taggables.tag_id = ' . db_prefix() . 'tags.id WHERE rel_id = ' . db_prefix() . 'taskstimers.id and rel_type="timesheet" ORDER by tag_order ASC) as tags',
+        db_prefix() . 'taskstimers.start_time_note as start_time_note',
         'start_time as start_time',
         'end_time as end_time',
         'note as note',
         'end_time - start_time as time_h',
-        'end_time - start_time as time_d',
     ];
 }
 
 $time_h_column = 5;
-$time_d_column = 6;
+
+if (!is_admin()) {
+    $view_all = false;
+}
 
 if ($view_all == true) {
     array_unshift($aColumns, $staffIdSelect);
 
     $time_h_column = 6;
-    $time_d_column = 7;
 }
 
 /*
@@ -83,7 +83,9 @@ $where = [];
 
 $staff_id = false;
 
-if ($this->ci->input->post('staff_id')) {
+if (!is_admin()) {
+    $staff_id = get_staff_user_id();
+} elseif ($this->ci->input->post('staff_id')) {
     $staff_id = $this->ci->input->post('staff_id');
 } elseif ($view_all == false) {
     $staff_id = get_staff_user_id();
@@ -294,7 +296,7 @@ foreach ($rResult as $aRow) {
     }
 
 
-    $row[] = render_tags($aRow['tags']);
+    $row[] = $aRow['start_time_note'];
 
     $row[] = _dt($aRow['start_time'], true);
 
@@ -326,15 +328,7 @@ foreach ($rResult as $aRow) {
     } else {
         $total_logged_time = $aRow['time_h'];
     }
-    $row[] = seconds_to_time_format($total_logged_time);
-
-    $total_logged_time = 0;
-    if ($aRow['time_d'] == null) {
-        $total_logged_time = time() - $aRow['start_time'];
-    } else {
-        $total_logged_time = $aRow['time_d'];
-    }
-    $row[] = sec2qty($total_logged_time);
+    $row[] = seconds_to_time_format($total_logged_time, true);
 
     $output['aaData'][] = $row;
 }
@@ -375,7 +369,7 @@ $output['chart']      = $footer_data['chart'];
 $output['chart_type'] = $chart_type;
 unset($footer_data['chart']);
 
-$footer_data['total_logged_time_h'] = seconds_to_time_format($footer_data['total_logged_time_h']);
+$footer_data['total_logged_time_h'] = seconds_to_time_format($footer_data['total_logged_time_h'], true);
 $footer_data['total_logged_time_d'] = sec2qty($footer_data['total_logged_time_d']);
 
 $output['logged_time'] = $footer_data;

@@ -4057,7 +4057,6 @@ function validate_lead_convert_to_client_form() {
         country: 'required',
         state: 'required',
         city: 'required',
-        zip: 'required',
         // password: {
         //     required: {
         //         depends: function(element) {
@@ -5130,7 +5129,7 @@ function delete_user_unfinished_timesheet(id) {
 
 // Reload all tasks possible table where the table data needs to be refreshed after an action is performed on task.
 function reload_tasks_tables() {
-    var av_tasks_tables = ['.table-tasks', '.table-rel-tasks', '.table-rel-tasks-leads', '.table-timesheets', '.table-timesheets-report'];
+    var av_tasks_tables = ['.table-tasks', '.table-rel-tasks', '.table-rel-tasks-leads', '.table-timesheets', '.table-timesheets-report', '.table-daily-timesheets-report'];
     $.each(av_tasks_tables, function (i, selector) {
         if ($.fn.DataTable.isDataTable(selector)) {
             $(selector).DataTable().ajax.reload(null, false);
@@ -5301,21 +5300,70 @@ function timer_action(e, task_id, timer_id, adminStop) {
     if (task_id === '' && $timerSelectTask.is(':visible')) {
         return;
     }
-    if (timer_id !== '' && task_id == '0' && !$(e).data('force_stop')) {
+
+    if (timer_id === '' && !$(e).data('force_start')) {
+        $('#timer-select-task').remove();
+        var popupData = {};
+        popupData.content = '<div class="row">' +
+            '<div class="form-group">' +
+            '<textarea id="timesheet_start_note" oninput="$(\'#timesheet_start_note_error\').addClass(\'hide\');" placeholder="' + (app.lang.start_time_note || 'Start Time Note') + '" style="margin:0 auto;width:60%;" rows="4" class="form-control"></textarea>' +
+            '<span id="timesheet_start_note_error" class="text-danger hide" style="display:block;width:60%;margin:5px auto 0 auto;">Note is required</span>' +
+            '</div>' +
+            '<button type="button" id="confirm_start_timer_btn" class="btn btn-success">' + (app.lang.task_start_timer || 'Start Timer') + '</button>' +
+            '</div>';
+
+        popupData.message = app.lang.task_start_timer || 'Start Timer';
+        var $popupHTML = system_popup(popupData);
+        $popupHTML.attr('id', 'timer-select-task');
+
+        var targetTaskId = (typeof task_id !== 'undefined' && task_id !== '') ? task_id : '0';
+        $popupHTML.find('#confirm_start_timer_btn').on('click', function (ev) {
+            ev.preventDefault();
+            var noteVal = $('#timesheet_start_note').val();
+            if (!noteVal || noteVal.trim() === '') {
+                $('#timesheet_start_note_error').removeClass('hide');
+                return false;
+            }
+            $('#timesheet_start_note_error').addClass('hide');
+            $(this).data('force_start', true);
+            timer_action(this, targetTaskId);
+            return false;
+        });
+        return false;
+    }
+
+    if (timer_id !== '' && !$(e).data('force_stop') && !$(e).parents('.popover').length) {
+        $('#timer-select-task').remove();
         var popupData = {};
         var note = $(e).data('note');
         if (typeof note === 'undefined' || note === null) { note = ''; }
-        popupData.content = '';
-        popupData.content += '<div class="row">';
-        popupData.content += '<div class="form-group">';
-        popupData.content += '<textarea id="timesheet_note" placeholder="' + app.lang.note + '" style="margin:0 auto;width:60%;" rows="4" class="form-control">' + note + '</textarea>';
-        popupData.content += '<span id="timesheet_note_error" class="text-danger hide" style="display:block;width:60%;margin:5px auto 0 auto;">Note is required</span>';
-        popupData.content += '</div>';
-        popupData.content += '<button type=\'button\' onclick=\'if(document.getElementById("timesheet_note").value.trim() === ""){ document.getElementById("timesheet_note_error").classList.remove("hide"); return false; } $(this).data("force_stop", true); timer_action(this, 0, ' + timer_id + ');return false;\' class=\'btn btn-info\'>' + app.lang.confirm + '</button>';
+        popupData.content = '<div class="row">';
+        if (task_id == '0' || task_id === 0) {
+            popupData.content += '<div class="form-group"><select id="timer_add_task_id" data-empty-title="' + (app.lang.search_tasks || 'Search Tasks') + '" data-width="60%" class="ajax-search" data-live-search="true"></select></div>';
+        }
+        popupData.content += '<div class="form-group">' +
+            '<textarea id="timesheet_note" placeholder="' + (app.lang.note || 'Note') + '" style="margin:0 auto;width:60%;" rows="4" class="form-control">' + note + '</textarea>' +
+            '</div>' +
+            '<button type="button" id="confirm_stop_timer_btn" class="btn btn-info">' + (app.lang.confirm || 'Confirm') + '</button>' +
+            '</div>';
 
-        popupData.message = app.lang.task_stop_timer;
+        popupData.message = app.lang.task_stop_timer || 'Stop Timer';
         var $popupHTML = system_popup(popupData);
         $popupHTML.attr('id', 'timer-select-task');
+        if (task_id == '0' || task_id === 0) {
+            init_ajax_search('tasks', '#timer_add_task_id', undefined, admin_url + 'tasks/ajax_search_assign_task_to_timer');
+        }
+
+        var targetTaskId = (typeof task_id !== 'undefined' && task_id !== '') ? task_id : '0';
+        $popupHTML.find('#confirm_stop_timer_btn').on('click', function (ev) {
+            ev.preventDefault();
+            if ($('#timer_add_task_id').length && $('#timer_add_task_id').val()) {
+                targetTaskId = $('#timer_add_task_id').val();
+            }
+            $(this).data('force_stop', true);
+            timer_action(this, targetTaskId, timer_id, adminStop);
+            return false;
+        });
         return false;
     }
 
@@ -5323,10 +5371,20 @@ function timer_action(e, task_id, timer_id, adminStop) {
     $clickedBtn.addClass('disabled');
 
     var data = {};
-    data.task_id = task_id;
+    data.task_id = (typeof task_id !== 'undefined' && task_id !== '') ? task_id : '0';
     data.timer_id = timer_id;
-    data.note = $("body").find('#timesheet_note').val();
-    if (!data.note) { data.note = ''; }
+    if (timer_id === '') {
+        var startNote = $("body").find('#timesheet_start_note').val();
+        if (typeof startNote !== 'undefined' && startNote !== null && startNote !== '') {
+            data.note = startNote;
+            data.start_time_note = startNote;
+        } else {
+            data.note = $("body").find('#timesheet_note').val() || '';
+            data.start_time_note = data.note;
+        }
+    } else {
+        data.note = $("body").find('#timesheet_note').val() || '';
+    }
     var taskModalVisible = $('#task-modal').is(':visible');
     var reqUrl = admin_url + 'tasks/timer_tracking?single_task=' + taskModalVisible;
     if (adminStop) {
@@ -5344,9 +5402,8 @@ function timer_action(e, task_id, timer_id, adminStop) {
 
         if (taskModalVisible) { _task_append_html(response.taskHtml); }
 
-        if ($timerSelectTask.is(':visible')) {
-            $timerSelectTask.find('.system-popup-close').click();
-        }
+        $('#timer-select-task').find('.system-popup-close').click();
+        $('#timesheet_start_note, #timesheet_note').val('');
 
         _init_timers_top_html(JSON.parse(response.timers));
 

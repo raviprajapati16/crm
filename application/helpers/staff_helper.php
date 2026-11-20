@@ -141,6 +141,12 @@ function get_available_staff_permissions($data = [])
                 'view_own' => _l('permission_tasks_based_on_assignee'),
             ],
         ],
+        'timesheets_overview' => [
+            'name'         => _l('timesheets_overview'),
+            'capabilities' => [
+                'view' => $viewGlobalName,
+            ],
+        ],
         'checklist_templates' => [
             'name'         => _l('checklist_templates'),
             'capabilities' => [

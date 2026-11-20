@@ -177,5 +177,11 @@
 				</div>
 			</div>
 		</div>
+		<div class="row">
+			<div class="col-md-12">
+				<hr class="hr-10" />
+				<?php render_yes_no_option('auto_stop_timers_and_logout_on_office_close', 'auto_stop_timers_and_logout_on_office_close', 'auto_stop_timers_and_logout_on_office_close_tooltip'); ?>
+			</div>
+		</div>
 	</div>
 </div>

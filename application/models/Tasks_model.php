@@ -127,103 +127,103 @@ class Tasks_model extends App_Model
         return $this->db->get(db_prefix() . 'milestones')->row();
     }
 
-//     public function do_kanban_query($status, $search = '', $page = 1, $count = false, $where = [])
-//     {
-//         $tasks_where = '';
-//         if (!has_permission('tasks', '', 'view')) {
-//             $tasks_where = get_tasks_where_string(false);
-//         }
+    //     public function do_kanban_query($status, $search = '', $page = 1, $count = false, $where = [])
+    //     {
+    //         $tasks_where = '';
+    //         if (!has_permission('tasks', '', 'view')) {
+    //             $tasks_where = get_tasks_where_string(false);
+    //         }
 
-//         $this->db->select('id,name,duedate,startdate,status,' . get_sql_select_task_total_checklist_items() . ',' . get_sql_select_task_total_finished_checklist_items() . ',(SELECT COUNT(id) FROM ' . db_prefix() . 'task_comments WHERE taskid=' . db_prefix() . 'tasks.id) as total_comments,(SELECT COUNT(id) FROM ' . db_prefix() . 'files WHERE rel_id=' . db_prefix() . 'tasks.id AND rel_type="task") as total_files,' . get_sql_select_task_asignees_full_names() . ' as assignees' . ',' . get_sql_select_task_assignees_ids() . ' as assignees_ids,(SELECT staffid FROM ' . db_prefix() . 'task_assigned WHERE taskid=' . db_prefix() . 'tasks.id AND staffid=' . get_staff_user_id() . ') as current_user_is_assigned, (SELECT CASE WHEN addedfrom=' . get_staff_user_id() . ' AND is_added_from_contact=0 THEN 1 ELSE 0 END) as current_user_is_creator');
+    //         $this->db->select('id,name,duedate,startdate,status,' . get_sql_select_task_total_checklist_items() . ',' . get_sql_select_task_total_finished_checklist_items() . ',(SELECT COUNT(id) FROM ' . db_prefix() . 'task_comments WHERE taskid=' . db_prefix() . 'tasks.id) as total_comments,(SELECT COUNT(id) FROM ' . db_prefix() . 'files WHERE rel_id=' . db_prefix() . 'tasks.id AND rel_type="task") as total_files,' . get_sql_select_task_asignees_full_names() . ' as assignees' . ',' . get_sql_select_task_assignees_ids() . ' as assignees_ids,(SELECT staffid FROM ' . db_prefix() . 'task_assigned WHERE taskid=' . db_prefix() . 'tasks.id AND staffid=' . get_staff_user_id() . ') as current_user_is_assigned, (SELECT CASE WHEN addedfrom=' . get_staff_user_id() . ' AND is_added_from_contact=0 THEN 1 ELSE 0 END) as current_user_is_creator');
 
-//         $this->db->from(db_prefix() . 'tasks');
-//         $this->db->where('status', $status);
+    //         $this->db->from(db_prefix() . 'tasks');
+    //         $this->db->where('status', $status);
 
-//         $this->db->where($where);
-//         log_message('info', 'CRON Finished: recurring_tasks() at ' . $where);
-//         log_message('error', $where);
-//         log_message('error', print_r($where, true));
+    //         $this->db->where($where);
+    //         log_message('info', 'CRON Finished: recurring_tasks() at ' . $where);
+    //         log_message('error', $where);
+    //         log_message('error', print_r($where, true));
 
 
-// //         $this->db->where('
-// //     CASE 
-// //         WHEN rel_type="project" 
-// //              AND rel_id IN (
-// //                 SELECT project_id 
-// //                 FROM ' . db_prefix() . 'project_settings 
-// //                 WHERE project_id=rel_id 
-// //                   AND name="hide_tasks_on_main_tasks_table" 
-// //                   AND value=1
-// //              ) 
-// //         THEN rel_type != "project" 
-// //         ELSE 1=1 
-// //     END
-// // ', null, false);
+    // //         $this->db->where('
+    // //     CASE 
+    // //         WHEN rel_type="project" 
+    // //              AND rel_id IN (
+    // //                 SELECT project_id 
+    // //                 FROM ' . db_prefix() . 'project_settings 
+    // //                 WHERE project_id=rel_id 
+    // //                   AND name="hide_tasks_on_main_tasks_table" 
+    // //                   AND value=1
+    // //              ) 
+    // //         THEN rel_type != "project" 
+    // //         ELSE 1=1 
+    // //     END
+    // // ', null, false);
 
-//         if ($tasks_where != '') {
-//             $this->db->where($tasks_where);
-//         }
+    //         if ($tasks_where != '') {
+    //             $this->db->where($tasks_where);
+    //         }
 
-//         if ($search != '') {
-//             if (!startsWith($search, '#')) {
-//                 $this->db->where('(' . db_prefix() . 'tasks.name LIKE "%' . $search . '%" OR ' . db_prefix() . 'tasks.description LIKE "%' . $search . '%")');
-//             } else {
-//                 $this->db->where(db_prefix() . 'tasks.id IN
-//                 (SELECT rel_id FROM ' . db_prefix() . 'taggables WHERE tag_id IN
-//                 (SELECT id FROM ' . db_prefix() . 'tags WHERE name="' . strafter($search, '#') . '")
-//                 AND ' . db_prefix() . 'taggables.rel_type=\'task\' GROUP BY rel_id HAVING COUNT(tag_id) = 1)
-//                 ');
-//             }
-//         }
+    //         if ($search != '') {
+    //             if (!startsWith($search, '#')) {
+    //                 $this->db->where('(' . db_prefix() . 'tasks.name LIKE "%' . $search . '%" OR ' . db_prefix() . 'tasks.description LIKE "%' . $search . '%")');
+    //             } else {
+    //                 $this->db->where(db_prefix() . 'tasks.id IN
+    //                 (SELECT rel_id FROM ' . db_prefix() . 'taggables WHERE tag_id IN
+    //                 (SELECT id FROM ' . db_prefix() . 'tags WHERE name="' . strafter($search, '#') . '")
+    //                 AND ' . db_prefix() . 'taggables.rel_type=\'task\' GROUP BY rel_id HAVING COUNT(tag_id) = 1)
+    //                 ');
+    //             }
+    //         }
 
-//         $this->db->order_by('kanban_order', 'asc');
+    //         $this->db->order_by('kanban_order', 'asc');
 
-//         if ($count == false) {
-//             if ($page > 1) {
-//                 $page--;
-//                 $position = ($page * get_option('tasks_kanban_limit'));
-//                 $this->db->limit(get_option('tasks_kanban_limit'), $position);
-//             } else {
-//                 $this->db->limit(get_option('tasks_kanban_limit'));
-//             }
-//         }
+    //         if ($count == false) {
+    //             if ($page > 1) {
+    //                 $page--;
+    //                 $position = ($page * get_option('tasks_kanban_limit'));
+    //                 $this->db->limit(get_option('tasks_kanban_limit'), $position);
+    //             } else {
+    //                 $this->db->limit(get_option('tasks_kanban_limit'));
+    //             }
+    //         }
 
-//         if ($count == false) {
-//             return $this->db->get()->result_array();
-//         }
+    //         if ($count == false) {
+    //             return $this->db->get()->result_array();
+    //         }
 
-//         return $this->db->count_all_results();
-//     }
-public function do_kanban_query($status, $search = '', $page = 1, $count = false, $where = [])
-{
-    $tasks_where = '';
-    if (!has_permission('tasks', '', 'view')) {
-        $tasks_where = get_tasks_where_string(false);
-    }
+    //         return $this->db->count_all_results();
+    //     }
+    public function do_kanban_query($status, $search = '', $page = 1, $count = false, $where = [])
+    {
+        $tasks_where = '';
+        if (!has_permission('tasks', '', 'view')) {
+            $tasks_where = get_tasks_where_string(false);
+        }
 
-    $this->db->select(
-        'id,name,duedate,startdate,status,' 
-        . get_sql_select_task_total_checklist_items() . ',' 
-        . get_sql_select_task_total_finished_checklist_items() . ',
+        $this->db->select(
+            'id,name,duedate,startdate,status,'
+                . get_sql_select_task_total_checklist_items() . ','
+                . get_sql_select_task_total_finished_checklist_items() . ',
         (SELECT COUNT(id) FROM ' . db_prefix() . 'task_comments WHERE taskid=' . db_prefix() . 'tasks.id) as total_comments,
         (SELECT COUNT(id) FROM ' . db_prefix() . 'files WHERE rel_id=' . db_prefix() . 'tasks.id AND rel_type="task") as total_files,'
-        . get_sql_select_task_asignees_full_names() . ' as assignees,'
-        . get_sql_select_task_assignees_ids() . ' as assignees_ids,
+                . get_sql_select_task_asignees_full_names() . ' as assignees,'
+                . get_sql_select_task_assignees_ids() . ' as assignees_ids,
         (SELECT staffid FROM ' . db_prefix() . 'task_assigned WHERE taskid=' . db_prefix() . 'tasks.id AND staffid=' . get_staff_user_id() . ') as current_user_is_assigned, 
         (SELECT CASE WHEN addedfrom=' . get_staff_user_id() . ' AND is_added_from_contact=0 THEN 1 ELSE 0 END) as current_user_is_creator'
-    );
+        );
 
-    $this->db->from(db_prefix() . 'tasks');
-    $this->db->where('status', $status);
+        $this->db->from(db_prefix() . 'tasks');
+        $this->db->where('status', $status);
 
-    // Apply any custom where conditions
-    $this->db->where($where);
+        // Apply any custom where conditions
+        $this->db->where($where);
 
-    // log_message('error', 'KANBAN WHERE: ' . print_r($where, true));
+        // log_message('error', 'KANBAN WHERE: ' . print_r($where, true));
 
-    // ✅ Only apply hide-project filter if no specific project is requested
-    if (!(isset($where['rel_id']) && isset($where['rel_type']) && $where['rel_type'] === 'project')) {
-        $this->db->where('NOT EXISTS (
+        // ✅ Only apply hide-project filter if no specific project is requested
+        if (!(isset($where['rel_id']) && isset($where['rel_type']) && $where['rel_type'] === 'project')) {
+            $this->db->where('NOT EXISTS (
             SELECT 1 
             FROM ' . db_prefix() . 'project_settings ps
             WHERE ps.project_id = ' . db_prefix() . 'tasks.rel_id
@@ -231,42 +231,42 @@ public function do_kanban_query($status, $search = '', $page = 1, $count = false
               AND ps.name = "hide_tasks_on_main_tasks_table"
               AND ps.value = 1
         )', null, false);
-    }
+        }
 
-    if ($tasks_where != '') {
-        $this->db->where($tasks_where);
-    }
+        if ($tasks_where != '') {
+            $this->db->where($tasks_where);
+        }
 
-    if ($search != '') {
-        if (!startsWith($search, '#')) {
-            $this->db->where('(' . db_prefix() . 'tasks.name LIKE "%' . $search . '%" OR ' . db_prefix() . 'tasks.description LIKE "%' . $search . '%")');
-        } else {
-            $this->db->where(db_prefix() . 'tasks.id IN
+        if ($search != '') {
+            if (!startsWith($search, '#')) {
+                $this->db->where('(' . db_prefix() . 'tasks.name LIKE "%' . $search . '%" OR ' . db_prefix() . 'tasks.description LIKE "%' . $search . '%")');
+            } else {
+                $this->db->where(db_prefix() . 'tasks.id IN
                 (SELECT rel_id FROM ' . db_prefix() . 'taggables WHERE tag_id IN
                 (SELECT id FROM ' . db_prefix() . 'tags WHERE name="' . strafter($search, '#') . '")
                 AND ' . db_prefix() . 'taggables.rel_type=\'task\' GROUP BY rel_id HAVING COUNT(tag_id) = 1)
             ');
+            }
         }
-    }
 
-    $this->db->order_by('kanban_order', 'asc');
+        $this->db->order_by('kanban_order', 'asc');
 
-    if ($count == false) {
-        if ($page > 1) {
-            $page--;
-            $position = ($page * get_option('tasks_kanban_limit'));
-            $this->db->limit(get_option('tasks_kanban_limit'), $position);
-        } else {
-            $this->db->limit(get_option('tasks_kanban_limit'));
+        if ($count == false) {
+            if ($page > 1) {
+                $page--;
+                $position = ($page * get_option('tasks_kanban_limit'));
+                $this->db->limit(get_option('tasks_kanban_limit'), $position);
+            } else {
+                $this->db->limit(get_option('tasks_kanban_limit'));
+            }
         }
-    }
 
-    if ($count == false) {
-        return $this->db->get()->result_array();
-    }
+        if ($count == false) {
+            return $this->db->get()->result_array();
+        }
 
-    return $this->db->count_all_results();
-}
+        return $this->db->count_all_results();
+    }
 
 
     public function update_order($data)
@@ -1887,11 +1887,14 @@ public function do_kanban_query($status, $search = '', $page = 1, $count = false
      */
     public function timer_tracking($task_id = '', $timer_id = '', $note = '', $adminStop = false)
     {
-        if ($task_id == '' && $timer_id == '') {
+        $task_id  = (string) $task_id;
+        $timer_id = (string) $timer_id;
+
+        if ($task_id === '' && $timer_id === '') {
             return false;
         }
 
-        if ($task_id !== '0' && $adminStop == false) {
+        if ($task_id !== '0' && $task_id !== '' && $adminStop == false) {
             if (!$this->is_task_assignee(get_staff_user_id(), $task_id)) {
                 return false;
             } elseif ($this->is_task_billed($task_id)) {
@@ -1910,17 +1913,22 @@ public function do_kanban_query($status, $search = '', $page = 1, $count = false
         }
 
         if ($newTimer) {
+            if (empty(trim(strip_tags((string)$note)))) {
+                return false;
+            }
+
             $this->db->select('hourly_rate');
             $this->db->from(db_prefix() . 'staff');
             $this->db->where('staffid', get_staff_user_id());
             $hourly_rate = $this->db->get()->row()->hourly_rate;
 
             $this->db->insert(db_prefix() . 'taskstimers', [
-                'start_time'  => time(),
-                'staff_id'    => get_staff_user_id(),
-                'task_id'     => $task_id,
-                'hourly_rate' => $hourly_rate,
-                'note'        => ($note != '' ? $note : null),
+                'start_time'      => time(),
+                'staff_id'        => get_staff_user_id(),
+                'task_id'         => $task_id,
+                'hourly_rate'     => $hourly_rate,
+                'start_time_note' => ($note != '' ? $note : null),
+                'note'            => null,
             ]);
 
             $_new_timer_id = $this->db->insert_id();
@@ -1932,7 +1940,6 @@ public function do_kanban_query($status, $search = '', $page = 1, $count = false
                 $this->db->where('staff_id', get_staff_user_id());
                 $this->db->update(db_prefix() . 'taskstimers', [
                     'end_time' => time(),
-                    'note'     => ($note != '' ? $note : null),
                 ]);
             }
 
@@ -1957,7 +1964,7 @@ public function do_kanban_query($status, $search = '', $page = 1, $count = false
             $this->db->where('id', $timer_id);
             $this->db->update(db_prefix() . 'taskstimers', [
                 'end_time' => time(),
-                'task_id'  => $task_id,
+                'task_id'  => ($task_id !== '' && $task_id !== '0' ? $task_id : $timer->task_id),
                 'note'     => ($note != '' ? $note : null),
             ]);
         }
@@ -2153,7 +2160,7 @@ public function do_kanban_query($status, $search = '', $page = 1, $count = false
 
     public function get_timesheeets($task_id)
     {
-        return $this->db->query("SELECT id,note,start_time,end_time,task_id,staff_id, CONCAT(firstname, ' ', lastname) as full_name,
+        return $this->db->query("SELECT id,note,start_time_note,start_time,end_time,task_id,staff_id, CONCAT(firstname, ' ', lastname) as full_name,
         end_time - start_time time_spent FROM " . db_prefix() . 'taskstimers JOIN ' . db_prefix() . 'staff ON ' . db_prefix() . 'staff.staffid=' . db_prefix() . "taskstimers.staff_id WHERE task_id = '$task_id' ORDER BY start_time DESC")->result_array();
     }
 

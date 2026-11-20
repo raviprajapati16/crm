@@ -313,9 +313,28 @@ $getTax = get_tax_by_relation($proposal->id, "proposal");
 
         <?php } ?>
 
+        <!--<tr class="amount-row">-->
+        <!--    <td class="product-cell" colspan="6" style="text-align: right; font-weight: bold;">Sub Total Amount</td>-->
+        <!--    <td class="product-cell" style="font-weight: bold;"><?= number_format($proposal->subtotal, 2, '.', ''); ?>-->
+        <!--    </td>-->
+        <!--</tr>-->
         <tr class="amount-row">
-            <td class="product-cell" colspan="6" style="text-align: right; font-weight: bold;">Sub Total Amount</td>
-            <td class="product-cell" style="font-weight: bold;"><?= number_format($proposal->subtotal, 2, '.', ''); ?>
+            <td class="product-cell" colspan="6" style="text-align: right; font-weight: bold;">
+                Sub Total Amount
+            </td>
+
+            <td class="product-cell" style="font-weight: bold;">
+
+
+                <?php if ($proposal->country == '102') { ?>
+
+                    <?= number_format($proposal->subtotal, 2, '.', ''); ?>
+
+                <?php } else { ?>
+
+                    <?= number_format($proposal->taxable_amount, 2, '.', ''); ?>
+
+                <?php } ?>
             </td>
         </tr>
         <?php

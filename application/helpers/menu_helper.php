@@ -61,6 +61,15 @@ function app_init_admin_sidebar_menu_items()
     //     ]);
     // }
 
+    if (has_permission('timesheets_overview', '', 'view')) {
+        $CI->app_menu->add_sidebar_menu_item('timesheets', [
+            'name'     => _l('timesheets_overview'),
+            'href'     => admin_url('staff/timesheets' . (is_admin() ? '?view=all' : '')),
+            'icon'     => 'fa fa-clock-o',
+            'position' => 2,
+        ]);
+    }
+
     $CI->app_menu->add_sidebar_menu_item('tasks', [
         'name' => _l('als_tasks'),
         'href' => admin_url('tasks'),
@@ -374,15 +383,6 @@ function app_init_admin_sidebar_menu_items()
             'href' => admin_url('reports/leads'),
             'position' => 3,
         ]);
-
-        if (is_admin()) {
-            $CI->app_menu->add_sidebar_children_item('reports', [
-                'slug' => 'timesheets-reports',
-                'name' => _l('timesheets_overview'),
-                'href' => admin_url('staff/timesheets?view=all'),
-                'position' => 4,
-            ]);
-        }
 
         // $CI->app_menu->add_sidebar_children_item('reports', [
         //     'slug' => 'knowledge-base-reports',

@@ -96,6 +96,15 @@ class Cron extends App_Controller
         $this->cron_model->staff_reminders();
     }
 
+    public function office_hours_logout()
+    {
+        $this->load->model('cron_model');
+        $force = ($this->input->get('force') == '1');
+        $result = $this->cron_model->handle_office_hours_end($force);
+        header('Content-Type: application/json');
+        echo json_encode($result);
+    }
+
     public function delete_email_temp_files()
     {
         $this->load->helper('file');

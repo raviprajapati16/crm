@@ -266,8 +266,9 @@ ob_end_clean();
                     </div>
                     <div class="modal-body">
                         <div class="form-group">
-                            <label for="timer_note_login"><?php echo _l('note'); ?> (<?php echo _l('optional'); ?>)</label>
-                            <textarea id="timer_note_login" class="form-control" rows="4"></textarea>
+                            <label for="timer_note_login"><span class="text-danger">*</span> <?php echo _l('start_time_note'); ?></label>
+                            <textarea id="timer_note_login" class="form-control" rows="4" oninput="$('#timer_note_login_error').addClass('hide');"></textarea>
+                            <span id="timer_note_login_error" class="text-danger hide" style="display:block;margin-top:5px;">Note is required</span>
                         </div>
                     </div>
                     <div class="modal-footer text-center">
@@ -285,10 +286,17 @@ ob_end_clean();
 
             function start_timer_login() {
                 var note = $('#timer_note_login').val();
+                if (!note || note.trim() === '') {
+                    $('#timer_note_login_error').removeClass('hide');
+                    $('#timer_note_login').focus();
+                    return false;
+                }
+                $('#timer_note_login_error').addClass('hide');
                 $.post(admin_url + 'tasks/timer_tracking', {
                     task_id: 0,
                     timer_id: '',
-                    note: note
+                    note: note.trim(),
+                    start_time_note: note.trim()
                 }).done(function(response) {
                     response = JSON.parse(response);
                     if (response.success === true || response.success == 'true') {
