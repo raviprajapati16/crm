@@ -346,8 +346,17 @@
     <div class="col-md-8 col-md-offset-4">
         <?php
         // Determine if billing country is India (server-side, no JS needed)
-        $india_country_id  = (int) get_india_country_id();
-        $selected_billing_country = isset($estimate->client->country) ? (int) $estimate->client->country : 0;
+        $india_country_id  = (int) get_india_country_id() ?: 102;
+        $selected_billing_country = 0;
+        if (isset($invoice->billing_country) && !empty($invoice->billing_country)) {
+            $selected_billing_country = (int) $invoice->billing_country;
+        } elseif (isset($proposal->country) && !empty($proposal->country)) {
+            $selected_billing_country = (int) $proposal->country;
+        } elseif (isset($estimate->country) && !empty($estimate->country)) {
+            $selected_billing_country = (int) $estimate->country;
+        } elseif (isset($estimate->client->country) && !empty($estimate->client->country)) {
+            $selected_billing_country = (int) $estimate->client->country;
+        }
         $is_india_billing = ($india_country_id > 0 && $selected_billing_country === $india_country_id);
 
         // Build the tax select HTML once (reused in both layouts)
@@ -416,7 +425,15 @@
                     <?php echo $tax_row; ?>
                 <?php endif; ?>
 
-                <tr id="discount_area">
+<?php
+$hide_discount_area = false;
+if (isset($is_proposal) && $is_proposal && isset($is_india_proposal) && !$is_india_proposal) {
+    $hide_discount_area = true;
+} elseif (isset($is_invoice) && $is_invoice && isset($is_india_invoice) && !$is_india_invoice) {
+    $hide_discount_area = true;
+}
+?>
+                <tr id="discount_area"<?php if ($hide_discount_area) { echo ' style="display:none;"'; } ?>>
                     <td>
                         <div class="row">
                             <div class="col-md-7">

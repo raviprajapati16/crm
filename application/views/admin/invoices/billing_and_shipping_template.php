@@ -248,6 +248,9 @@ window.renderInvoiceBillToAddress = function() {
     getInvoiceBillToSpan('billing_state').text(state);
     getInvoiceBillToSpan('billing_country').text(country);
     getInvoiceBillToSpan('billing_zip').text(zip);
+    if (typeof handleInvoiceCountryDiscount === 'function') {
+        handleInvoiceCountryDiscount();
+    }
 };
 
 window.updateInvoiceBillToAddress = function() {
@@ -264,6 +267,9 @@ window.applyInvoiceBillingAddress = function() {
     window._invoiceApplyingBilling = true;
     snapshotInvoiceBillingPreviewFields();
     renderInvoiceBillToAddress();
+    if (typeof handleInvoiceCountryDiscount === 'function') {
+        handleInvoiceCountryDiscount();
+    }
     $('#billing_and_shipping_details').modal('hide');
     setTimeout(function() {
         window._invoiceApplyingBilling = false;

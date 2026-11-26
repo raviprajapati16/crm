@@ -1,5 +1,10 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
 <?php init_head(); ?>
+<?php
+$india_country_id = (int) get_india_country_id() ?: 102;
+$invoice_country = isset($invoice) && !empty($invoice->billing_country) ? (int) $invoice->billing_country : 0;
+$is_india_invoice = ($invoice_country === $india_country_id);
+?>
 <div id="wrapper">
 	<div class="content">
 		<div class="row">
@@ -19,7 +24,73 @@
 </div>
 <?php init_tail(); ?>
 <script>
+	var INDIA_COUNTRY_ID = <?= $india_country_id ?>;
+
+	function handleInvoiceCountryDiscount() {
+		var countryVal = $('select[name="billing_country"]').val();
+		var isIndia = countryVal && (String(countryVal) === String(INDIA_COUNTRY_ID));
+
+		var $discountTypeWrapper = $('#discount_type_wrapper');
+		var $discountArea = $('#discount_area');
+		var $discountType = $('select[name="discount_type"]');
+		var $discountPercent = $('input[name="discount_percent"]');
+		var $discountTotal = $('input[name="discount_total"]');
+
+		if (isIndia) {
+			$discountTypeWrapper.removeClass('hide').show();
+			$discountArea.removeClass('hide').show();
+
+			if ($discountType.data('saved-val') !== undefined) {
+				$discountType.selectpicker('val', $discountType.data('saved-val'));
+				$discountType.removeData('saved-val');
+			}
+			if ($discountPercent.data('saved-val') !== undefined) {
+				$discountPercent.val($discountPercent.data('saved-val'));
+				$discountPercent.removeData('saved-val');
+			}
+			if ($discountTotal.data('saved-val') !== undefined) {
+				$discountTotal.val($discountTotal.data('saved-val'));
+				$discountTotal.removeData('saved-val');
+			}
+		} else {
+			$discountTypeWrapper.addClass('hide').hide();
+			$discountArea.addClass('hide').hide();
+
+			if ($discountType.val() && $discountType.val() !== '') {
+				$discountType.data('saved-val', $discountType.val());
+				$discountType.selectpicker('val', '');
+			}
+			if (parseFloat($discountPercent.val()) > 0) {
+				$discountPercent.data('saved-val', $discountPercent.val());
+				$discountPercent.val(0);
+			}
+			if (parseFloat($discountTotal.val()) > 0) {
+				$discountTotal.data('saved-val', $discountTotal.val());
+				$discountTotal.val(0);
+			}
+		}
+
+		if (typeof calculate_total === 'function') {
+			calculate_total();
+		}
+	}
+
 	$(function() {
+		handleInvoiceCountryDiscount();
+
+		$('body').on('change', 'select[name="billing_country"]', function() {
+			handleInvoiceCountryDiscount();
+		});
+
+		$(document).on('changed.bs.select', 'select[name="billing_country"]', function() {
+			handleInvoiceCountryDiscount();
+		});
+
+		$('body').on('change', 'select[name="clientid"]', function() {
+			setTimeout(handleInvoiceCountryDiscount, 300);
+			setTimeout(handleInvoiceCountryDiscount, 800);
+		});
+
 		// init_editor('textarea[name="terms"]');
 		validate_invoice_form();
 		// Init accountacy currency symbol

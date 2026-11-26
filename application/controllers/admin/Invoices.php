@@ -409,6 +409,15 @@ class Invoices extends AdminController
                 $commision_amount = calculateCommision($total_amount, $percent_rate);
                 //$invoice_data['commision_amount'] = $commision_amount;
             }
+
+            // If invoice country is not India, discount should not be applied
+            $india_id = (int) get_india_country_id() ?: 102;
+            $billing_country = isset($invoice_data['billing_country']) ? (int) $invoice_data['billing_country'] : 0;
+            if ($billing_country !== $india_id) {
+                $invoice_data['discount_type'] = '';
+                $invoice_data['discount_percent'] = 0;
+                $invoice_data['discount_total'] = 0;
+            }
             if ($id == '') {
                 if (!has_permission('invoices', '', 'create')) {
                     access_denied('invoices');
@@ -563,6 +572,8 @@ class Invoices extends AdminController
         $data['title'] = $title;
         $data['bodyclass'] = 'invoice';
         $data['is_invoice'] = true;
+        $data['india_country_id'] = (int) get_india_country_id() ?: 102;
+        $data['is_india_invoice'] = isset($invoice) && !empty($invoice->billing_country) && ((int) $invoice->billing_country === $data['india_country_id']);
         $this->load->view('admin/invoices/invoice', $data);
     }
 

@@ -1,4 +1,13 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
+<?php
+if (!isset($india_country_id)) {
+    $india_country_id = (int) get_india_country_id() ?: 102;
+}
+if (!isset($is_india_invoice)) {
+    $invoice_country = isset($invoice) && !empty($invoice->billing_country) ? (int) $invoice->billing_country : 0;
+    $is_india_invoice = ($invoice_country === $india_country_id);
+}
+?>
 <div class="panel_s invoice accounting-template">
    <div class="additional"></div>
    <div class="panel-body">
@@ -544,10 +553,10 @@
                         </select>
                      </div>
                   </div> -->
-                  <div class="col-md-6">
+                  <div class="col-md-6" id="discount_type_wrapper"<?php if (!$is_india_invoice) { echo ' style="display:none;"'; } ?>>
                      <div class="form-group select-placeholder">
                         <label for="discount_type" class="control-label"><?php echo _l('discount_type'); ?></label>
-                        <select name="discount_type" class="selectpicker" data-width="100%" data-none-selected-text="<?php echo _l('dropdown_non_selected_tex'); ?>">
+                        <select name="discount_type" id="discount_type" class="selectpicker" data-width="100%" data-none-selected-text="<?php echo _l('dropdown_non_selected_tex'); ?>">
                            <option value="" selected><?php echo _l('no_discount'); ?></option>
                            <option value="before_tax" <?php
                                                       if (isset($invoice)) {
@@ -670,7 +679,7 @@
    </div>
    <div class="panel-body mtop10">
       <?php
-      $data['dynamic_amount_fields'] = get_dynamic_amount_fields('invoice', $invoice->id);
+      $data['dynamic_amount_fields'] = get_dynamic_amount_fields('invoice', isset($invoice) ? $invoice->id : null);
       if (isset($convert_invoice)) {
          $data['dynamic_amount_fields'] = get_dynamic_amount_fields('proposal', $proposal->id);
          foreach ($data['dynamic_amount_fields'] as $key => $field) {
@@ -679,6 +688,8 @@
             }
          }
       }
+      $data['is_invoice'] = true;
+      $data['is_india_invoice'] = $is_india_invoice;
       $this->load->view('admin/invoices/_add_edit_items', $data);
       ?>
       <div id="removed-items"></div>

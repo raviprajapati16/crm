@@ -200,6 +200,15 @@ class Proposals extends AdminController
             } else {
                 $proposal_data['download_allow_till'] = NULL;
             }
+
+            // If proposal country is not India, discount should not be applied
+            $india_id = (int) get_india_country_id() ?: 102;
+            $proposal_country = isset($proposal_data['country']) ? (int) $proposal_data['country'] : 0;
+            if ($proposal_country !== $india_id) {
+                $proposal_data['discount_type'] = '';
+                $proposal_data['discount_percent'] = 0;
+                $proposal_data['discount_total'] = 0;
+            }
             if ($id == '') {
                 if (!has_permission('proposals', '', 'create')) {
                     access_denied('proposals');
@@ -246,9 +255,18 @@ class Proposals extends AdminController
 
                 $proposal = $this->proposals_model->get($id);
 
-                // Determine new prefix if selected, else fall back to existing
-                $raw_prefix = !empty($selected_prefix_raw) ? $selected_prefix_raw : $proposal->proposal_number_prefix;
-                $proposal_number_prefix = replace_dynamic_prefix($raw_prefix);
+                // For existing proposals, always retain the original proposal_number_prefix
+                if (!empty($proposal->proposal_number_prefix)) {
+                    $proposal_number_prefix = $proposal->proposal_number_prefix;
+                } else {
+                    $raw_prefix = !empty($selected_prefix_raw) ? $selected_prefix_raw : get_option('proposal_number_prefix');
+                    $proposal_number_prefix = replace_dynamic_prefix($raw_prefix);
+                }
+
+                // If GST number is empty from UI, keep existing proposal GST number
+                if (empty($proposal_data['proposal_gst_number']) && !empty($proposal->proposal_gst_number)) {
+                    $proposal_data['proposal_gst_number'] = $proposal->proposal_gst_number;
+                }
 
                 if (total_rows(db_prefix() . 'proposals', [
                     "proposal_number_prefix" => $proposal_number_prefix,
@@ -284,6 +302,7 @@ class Proposals extends AdminController
                 }
             }
         }
+        $data['is_proposal'] = true;
         if ($id == '') {
             $title = _l('add_new', _l('proposal_lowercase'));
         } else {
@@ -294,7 +313,6 @@ class Proposals extends AdminController
             }
 
             $data['estimate'] = $data['proposal'];
-            $data['is_proposal'] = true;
             $title = _l('edit', _l('proposal_lowercase'));
         }
 

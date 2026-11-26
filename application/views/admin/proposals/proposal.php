@@ -1,5 +1,10 @@
 <?php defined('BASEPATH') or exit('No direct script access allowed'); ?>
 <?php init_head(); ?>
+<?php
+$india_country_id = (int) get_india_country_id() ?: 102;
+$proposal_country = isset($proposal) && !empty($proposal->country) ? (int) $proposal->country : 0;
+$is_india_proposal = ($proposal_country === $india_country_id);
+?>
 <div id="wrapper">
     <div class="content accounting-template proposal">
         <div class="row">
@@ -91,19 +96,21 @@
                                      $proposal_branches_resolved[] = $br;
                                  }
 
-                                 // On edit: find which branch index in our resolved list is currently selected
+                                 // On edit: find which branch index in our resolved list matches the proposal
                                  $selected_branch_index = 0;
                                  if (isset($proposal)) {
-                                     foreach ($proposal_branches_resolved as $bidx => $br) {
-                                         $br_gst = trim($br['gst_number'] ?? '');
-                                         $prop_gst = trim($proposal->proposal_gst_number ?? '');
-                                         if ($br['resolved_prefix'] === $proposal->proposal_number_prefix && $br_gst === $prop_gst) {
-                                             $selected_branch_index = $bidx;
-                                             break;
+                                     $prop_gst = trim($proposal->proposal_gst_number ?? '');
+                                     if ($prop_gst !== '') {
+                                         foreach ($proposal_branches_resolved as $bidx => $br) {
+                                             $br_gst = trim($br['gst_number'] ?? '');
+                                             if ($br_gst === $prop_gst) {
+                                                 $selected_branch_index = $bidx;
+                                                 break;
+                                             }
                                          }
                                      }
                                      // Fallback
-                                     if ($selected_branch_index === 0) {
+                                     if ($selected_branch_index === 0 && !empty($proposal->proposal_number_prefix)) {
                                          foreach ($proposal_branches_resolved as $bidx => $br) {
                                              if ($br['resolved_prefix'] === $proposal->proposal_number_prefix) {
                                                  $selected_branch_index = $bidx;
@@ -113,6 +120,9 @@
                                      }
                                  }
                                  $selected_branch = $proposal_branches_resolved[$selected_branch_index];
+                                 $display_prefix = (isset($proposal) && !empty($proposal->proposal_number_prefix))
+                                     ? $proposal->proposal_number_prefix
+                                     : $selected_branch['resolved_prefix'];
                                  ?>
 
                                  <!-- Proposal Branch / GST Dropdown -->
@@ -134,16 +144,16 @@
                                      </select>
                                      <!-- Hidden: store selected GST number for form submission -->
                                      <input type="hidden" id="selected_proposal_gst_number" name="selected_proposal_gst_number"
-                                            value="<?= htmlspecialchars($selected_branch['gst_number'] ?? '') ?>">
+                                            value="<?= htmlspecialchars((isset($proposal) && !empty($proposal->proposal_gst_number)) ? $proposal->proposal_gst_number : ($selected_branch['gst_number'] ?? '')) ?>">
                                      <input type="hidden" id="selected_proposal_branch_prefix_raw" name="selected_proposal_branch_prefix_raw"
-                                            value="<?= htmlspecialchars($selected_branch['proposal_prefix'] ?? '') ?>">
+                                            value="<?= htmlspecialchars((isset($proposal) && !empty($proposal->proposal_number_prefix)) ? $proposal->proposal_number_prefix : ($selected_branch['proposal_prefix'] ?? '')) ?>">
                                  </div>
 
                                 <div class="form-group">
                                     <label for="proposal_number">Proposal Number</label>
                                     <div class="input-group">
                                         <span class="input-group-addon"
-                                            id="proposal_prefix"><?= htmlspecialchars($selected_branch['resolved_prefix']) ?></span>
+                                            id="proposal_prefix"><?= htmlspecialchars($display_prefix) ?></span>
                                         <input type="number" id="proposal_number" name="proposal_number"
                                             class="form-control"
                                             value="<?= (isset($proposal) && $proposal->proposal_number) ? $proposal->proposal_number : get_next_number("proposal", $selected_branch['resolved_prefix'], $selected_branch['gst_number'] ?? '') ?>">
@@ -245,24 +255,23 @@
                     echo render_select('currency', $currencies, array('id', 'name', 'symbol'), 'proposal_currency', $selected, $currency_attr);
                     ?>
                                     </div>
-                                    <div class="col-md-6">
+                                    <div class="col-md-6" id="discount_type_wrapper"<?php if (!$is_india_proposal) { echo ' style="display:none;"'; } ?>>
                                         <div class="form-group select-placeholder">
                                             <label for="discount_type"
                                                 class="control-label"><?php echo _l('discount_type'); ?></label>
-                                            <select name="discount_type" class="selectpicker" data-width="100%"
+                                            <select name="discount_type" id="discount_type" class="selectpicker" data-width="100%"
                                                 data-none-selected-text="<?php echo _l('dropdown_non_selected_tex'); ?>">
                                                 <option value="" selected><?php echo _l('no_discount'); ?></option>
                                                 <option value="before_tax" <?php
-                                                    if (isset($estimate)) {
-                                                      if ($estimate->discount_type == 'before_tax') {
+                                                    $curr_discount_type = isset($proposal) ? $proposal->discount_type : (isset($estimate) ? $estimate->discount_type : '');
+                                                    if ($curr_discount_type == 'before_tax') {
                                                         echo 'selected';
-                                                      }
                                                     } ?>><?php echo _l('discount_type_before_tax'); ?></option>
-                                                <option value="after_tax" <?php if (isset($estimate)) {
-                                                    if ($estimate->discount_type == 'after_tax') {
-                                                      echo 'selected';
-                                                    }
-                                                  } ?>><?php echo _l('discount_type_after_tax'); ?></option>
+                                                <option value="after_tax" <?php
+                                                    $curr_discount_type = isset($proposal) ? $proposal->discount_type : (isset($estimate) ? $estimate->discount_type : '');
+                                                    if ($curr_discount_type == 'after_tax') {
+                                                        echo 'selected';
+                                                    } ?>><?php echo _l('discount_type_after_tax'); ?></option>
                                             </select>
                                         </div>
                                     </div>
@@ -488,8 +497,10 @@
             <div class="col-md-12">
                 <div class="panel_s">
                     <?php
-          $data['dynamic_amount_fields'] = get_dynamic_amount_fields('proposal', $proposal->id)
-          ?>
+                    $data['is_proposal'] = true;
+                    $data['is_india_proposal'] = $is_india_proposal;
+                    $data['dynamic_amount_fields'] = get_dynamic_amount_fields('proposal', isset($proposal) ? $proposal->id : null);
+                    ?>
                     <?php $this->load->view('admin/invoices/_add_edit_items', $data); ?>
                 </div>
             </div>
@@ -506,7 +517,64 @@ var _rel_id = $('#rel_id'),
     _rel_id_wrapper = $('#rel_id_wrapper'),
     data = {};
 
+var INDIA_COUNTRY_ID = <?= $india_country_id ?>;
+
+function handleProposalCountryDiscount() {
+    var countryVal = $('select[name="country"]').val();
+    var isIndia = countryVal && (String(countryVal) === String(INDIA_COUNTRY_ID));
+
+    var $discountTypeWrapper = $('#discount_type_wrapper');
+    var $discountArea = $('#discount_area');
+    var $discountType = $('select[name="discount_type"]');
+    var $discountPercent = $('input[name="discount_percent"]');
+    var $discountTotal = $('input[name="discount_total"]');
+
+    if (isIndia) {
+        $discountTypeWrapper.removeClass('hide').show();
+        $discountArea.removeClass('hide').show();
+
+        if ($discountType.data('saved-val') !== undefined) {
+            $discountType.selectpicker('val', $discountType.data('saved-val'));
+            $discountType.removeData('saved-val');
+        }
+        if ($discountPercent.data('saved-val') !== undefined) {
+            $discountPercent.val($discountPercent.data('saved-val'));
+            $discountPercent.removeData('saved-val');
+        }
+        if ($discountTotal.data('saved-val') !== undefined) {
+            $discountTotal.val($discountTotal.data('saved-val'));
+            $discountTotal.removeData('saved-val');
+        }
+    } else {
+        $discountTypeWrapper.addClass('hide').hide();
+        $discountArea.addClass('hide').hide();
+
+        if ($discountType.val() && $discountType.val() !== '') {
+            $discountType.data('saved-val', $discountType.val());
+            $discountType.selectpicker('val', '');
+        }
+        if (parseFloat($discountPercent.val()) > 0) {
+            $discountPercent.data('saved-val', $discountPercent.val());
+            $discountPercent.val(0);
+        }
+        if (parseFloat($discountTotal.val()) > 0) {
+            $discountTotal.data('saved-val', $discountTotal.val());
+            $discountTotal.val(0);
+        }
+    }
+
+    if (typeof calculate_total === 'function') {
+        calculate_total();
+    }
+}
+
 $(function() {
+    handleProposalCountryDiscount();
+
+    $('body').on('change', 'select[name="country"]', function() {
+        handleProposalCountryDiscount();
+    });
+
     init_currency();
     // Maybe items ajax search
     init_ajax_search('items', '#item_select.ajax-search', undefined, admin_url + 'items/search');
@@ -525,6 +593,7 @@ $(function() {
                     $('input[name="zip"]').val(response.zip);
                     $('#gst_number').val(response.gst_in);
                     $('select[name="country"]').selectpicker('val', response.country);
+                    handleProposalCountryDiscount();
                     var currency_selector = $('#currency');
                     if (_rel_type.val() == 'customer') {
                         if (typeof(currency_selector.attr('multi-currency')) == 'undefined') {
@@ -713,6 +782,8 @@ _proposalBranchMap[<?= $bidx ?>] = {
 var _isProposalEdit = <?= isset($proposal) ? 'true' : 'false' ?>;
 var _initialBranchIndex = <?= isset($selected_branch_index) ? $selected_branch_index : 0 ?>;
 var _initialProposalNumber = <?= isset($proposal) ? json_encode($proposal->proposal_number) : '""' ?>;
+var _initialProposalPrefix = <?= (isset($proposal) && !empty($proposal->proposal_number_prefix)) ? json_encode($proposal->proposal_number_prefix) : '""' ?>;
+var _initialProposalGst = <?= (isset($proposal) && !empty($proposal->proposal_gst_number)) ? json_encode($proposal->proposal_gst_number) : '""' ?>;
 
 function applyProposalBranchGst(idx) {
    idx = parseInt(idx, 10);
@@ -743,6 +814,11 @@ function applyProposalBranchGst(idx) {
    } else {
       // Edit mode: restore original number if switching back to the initial branch
       if (idx === _initialBranchIndex) {
+         if (_initialProposalPrefix) {
+            document.getElementById('proposal_prefix').textContent = _initialProposalPrefix;
+            document.getElementById('selected_proposal_branch_prefix_raw').value = _initialProposalPrefix;
+         }
+         document.getElementById('selected_proposal_gst_number').value = _initialProposalGst || branch.gst;
          document.getElementById('proposal_number').value = _initialProposalNumber;
       } else {
          // Otherwise, fetch the next number for the new prefix to prevent duplicate number errors
