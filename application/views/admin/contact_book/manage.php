@@ -151,6 +151,9 @@
                             <a href="javascript:;" onclick="$('#vcard_upload').click();" class="btn btn-info mleft5">Import vCard</a>
                             <input type="file" id="vcard_upload" accept=".vcf" style="display:none;">
                             <?php } ?>
+                            <?php if (has_permission('contact_book', '', 'view') || has_permission('contact_book', '', 'view_own')) { ?>
+                            <a href="<?php echo admin_url('contact_book/export_vcard'); ?>" class="btn btn-info mleft5"><i class="fa fa-download"></i> Export vCard</a>
+                            <?php } ?>
                         </div>
                         <div class="clearfix"></div>
                         <hr class="hr-panel-heading" />
@@ -249,6 +252,9 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-default" data-dismiss="modal"><?php echo _l('close'); ?></button>
+                <?php if (has_permission('contact_book', '', 'view') || has_permission('contact_book', '', 'view_own')) { ?>
+                <a href="javascript:;" id="btn_export_single_vcard" class="btn btn-success"><i class="fa fa-address-card-o"></i> Export vCard</a>
+                <?php } ?>
                 <?php if (has_permission('contact_book', '', 'edit')) { ?>
                 <button type="button" id="btn_edit_contact" class="btn btn-info"><?php echo _l('edit'); ?></button>
                 <?php } ?>
@@ -647,6 +653,7 @@ function viewContactDetails(id) {
                 $('#view_owner').text(contact.contact_owner || '-');
 
                 $('#btn_edit_contact').data('id', contact.id);
+                $('#btn_export_single_vcard').attr('href', admin_url + 'contact_book/export_vcard/' + contact.id);
 
                 loadContactAttachments(contact.id);
 

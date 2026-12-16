@@ -106,4 +106,138 @@ class Contact_book_model extends App_Model
         $this->db->where('contact_id', $contactId);
         return $this->db->delete('contact_book_attachments');
     }
+
+    /**
+     * Get a single contact with category name for export
+     *
+     * @param int $id
+     * @return array|null
+     */
+    public function get_contact_for_export($id)
+    {
+        $this->db->select(db_prefix() . 'contact_book.*, ' . db_prefix() . 'contact_book_category.name as category_name');
+        $this->db->from(db_prefix() . 'contact_book');
+        $this->db->join(db_prefix() . 'contact_book_category', db_prefix() . 'contact_book_category.id = ' . db_prefix() . 'contact_book.category', 'left');
+        $this->db->where(db_prefix() . 'contact_book.id', (int) $id);
+        return $this->db->get()->row_array();
+    }
+
+    /**
+     * Get contacts with category name for export
+     *
+     * @param array $ids
+     * @param int|null $only_staff_id
+     * @return array
+     */
+    public function get_contacts_for_export($ids = [], $only_staff_id = null)
+    {
+        $this->db->select(db_prefix() . 'contact_book.*, ' . db_prefix() . 'contact_book_category.name as category_name');
+        $this->db->from(db_prefix() . 'contact_book');
+        $this->db->join(db_prefix() . 'contact_book_category', db_prefix() . 'contact_book_category.id = ' . db_prefix() . 'contact_book.category', 'left');
+
+        if ($only_staff_id !== null) {
+            $this->db->where(db_prefix() . 'contact_book.created_by', (int) $only_staff_id);
+        }
+
+        if (!empty($ids)) {
+            $this->db->where_in(db_prefix() . 'contact_book.id', $ids);
+        }
+
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * Build vCard 3.0 string for single or multiple contacts
+     *
+     * @param array $contacts
+     * @return string
+     */
+    public function build_vcard($contacts)
+    {
+        if (empty($contacts)) {
+            return '';
+        }
+
+        // If a single contact is passed (associative array without numeric indices)
+        if (isset($contacts['id']) || isset($contacts['firstname'])) {
+            $contacts = [$contacts];
+        }
+
+        $vcard = '';
+        foreach ($contacts as $c) {
+            $firstname = isset($c['firstname']) ? trim($c['firstname']) : '';
+            $lastname  = isset($c['lastname']) ? trim($c['lastname']) : '';
+            $company   = isset($c['company']) ? trim($c['company']) : '';
+            $email     = isset($c['email']) ? trim($c['email']) : '';
+            $phone     = isset($c['phone']) ? trim($c['phone']) : '';
+            $dialCode  = isset($c['country_dial_code']) ? trim($c['country_dial_code']) : '';
+            $address   = isset($c['address']) ? trim($c['address']) : '';
+            $city      = isset($c['city']) ? trim($c['city']) : '';
+            $state     = isset($c['state']) ? trim($c['state']) : '';
+            $country   = isset($c['country']) ? trim($c['country']) : '';
+            $details   = isset($c['details']) ? trim($c['details']) : '';
+            $category  = isset($c['category_name']) ? trim($c['category_name']) : '';
+
+            // If country is numeric ID, get the country name
+            if (!empty($country) && is_numeric($country)) {
+                $countryName = function_exists('get_country_name') ? get_country_name($country) : '';
+                if (!empty($countryName)) {
+                    $country = $countryName;
+                }
+            }
+
+            // Full name
+            $fullName = trim($firstname . ' ' . $lastname);
+            if (empty($fullName)) {
+                $fullName = !empty($company) ? $company : (!empty($email) ? $email : 'Contact');
+            }
+
+            // Format phone with dial code
+            $fullPhone = $phone;
+            if (!empty($dialCode)) {
+                $cleanDial = ltrim($dialCode, '+');
+                if (strpos($phone, '+' . $cleanDial) !== 0 && strpos($phone, $cleanDial) !== 0) {
+                    $fullPhone = '+' . $cleanDial . ' ' . $phone;
+                } elseif (strpos($phone, '+') !== 0) {
+                    $fullPhone = '+' . $phone;
+                }
+            }
+
+            // Escaping helper for vCard text values
+            $escape = function ($str) {
+                $str = str_replace('\\', '\\\\', $str);
+                $str = str_replace(["\r\n", "\r", "\n"], "\\n", $str);
+                $str = str_replace(',', '\,', $str);
+                $str = str_replace(';', '\;', $str);
+                return $str;
+            };
+
+            $vcard .= "BEGIN:VCARD\r\n";
+            $vcard .= "VERSION:3.0\r\n";
+            $vcard .= "FN:" . $escape($fullName) . "\r\n";
+            $vcard .= "N:" . $escape($lastname) . ";" . $escape($firstname) . ";;;\r\n";
+
+            if (!empty($company)) {
+                $vcard .= "ORG:" . $escape($company) . "\r\n";
+            }
+            if (!empty($fullPhone)) {
+                $vcard .= "TEL;TYPE=CELL,VOICE:" . $escape($fullPhone) . "\r\n";
+            }
+            if (!empty($email)) {
+                $vcard .= "EMAIL;TYPE=INTERNET,PREF:" . $escape($email) . "\r\n";
+            }
+            if (!empty($address) || !empty($city) || !empty($state) || !empty($country)) {
+                $vcard .= "ADR;TYPE=WORK:;;" . $escape($address) . ";" . $escape($city) . ";" . $escape($state) . ";;" . $escape($country) . "\r\n";
+            }
+            if (!empty($category)) {
+                $vcard .= "CATEGORIES:" . $escape($category) . "\r\n";
+            }
+            if (!empty($details)) {
+                $vcard .= "NOTE:" . $escape($details) . "\r\n";
+            }
+            $vcard .= "END:VCARD\r\n";
+        }
+
+        return $vcard;
+    }
 }

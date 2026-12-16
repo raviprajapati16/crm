@@ -505,4 +505,78 @@ class Contact_book extends AdminController
             echo json_encode(['success' => false, 'message' => 'No file uploaded or upload error.']);
         }
     }
+
+    /**
+     * Export single or multiple contacts as vCard (.vcf)
+     *
+     * @param int|null $id Contact ID (optional, if omitted exports all permitted contacts)
+     */
+    public function export_vcard($id = null)
+    {
+        $has_view = has_permission('contact_book', '', 'view');
+        $has_view_own = has_permission('contact_book', '', 'view_own');
+
+        if (!$has_view && !$has_view_own) {
+            access_denied('contact_book');
+        }
+
+        $only_staff_id = !$has_view ? get_staff_user_id() : null;
+
+        if ($id !== null && is_numeric($id)) {
+            $contact = $this->contact_book_model->get_contact_for_export($id);
+            if (!$contact) {
+                set_alert('warning', 'Contact not found.');
+                redirect(admin_url('contact_book'));
+            }
+
+            if (!$has_view && $contact['created_by'] != $only_staff_id) {
+                access_denied('contact_book');
+            }
+
+            $vcard = $this->contact_book_model->build_vcard($contact);
+
+            $cleanName = trim($contact['firstname'] . '_' . $contact['lastname']);
+            if (empty($cleanName) && !empty($contact['company'])) {
+                $cleanName = trim($contact['company']);
+            }
+            $cleanName = preg_replace('/[^a-zA-Z0-9_-]/', '_', $cleanName);
+            $cleanName = trim($cleanName, '_');
+            if (empty($cleanName)) {
+                $cleanName = 'contact_' . $id;
+            }
+            $filename = $cleanName . '.vcf';
+
+            log_activity('Contact Book vCard Exported [ID: ' . $id . ']');
+        } else {
+            $ids = $this->input->get_post('ids');
+            $idList = [];
+            if (!empty($ids)) {
+                if (is_string($ids)) {
+                    $ids = explode(',', $ids);
+                }
+                $idList = array_filter(array_map('intval', (array) $ids));
+            }
+
+            $contacts = $this->contact_book_model->get_contacts_for_export($idList, $only_staff_id);
+
+            if (empty($contacts)) {
+                set_alert('warning', 'No contacts found to export.');
+                redirect(admin_url('contact_book'));
+            }
+
+            $vcard = $this->contact_book_model->build_vcard($contacts);
+            $filename = 'contacts_export_' . date('Y-m-d') . '.vcf';
+
+            log_activity('Contact Book vCards Bulk Exported [Count: ' . count($contacts) . ']');
+        }
+
+        header('Content-Type: text/x-vcard; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($vcard));
+        header('Cache-Control: no-cache, no-store, must-revalidate');
+        header('Pragma: no-cache');
+        header('Expires: 0');
+        echo $vcard;
+        exit;
+    }
 }

@@ -58,13 +58,14 @@ foreach ($rResult as $aRow) {
 
     $html = '<div style="white-space: nowrap;">';
     if (has_permission('contact_book', '', 'view') || has_permission('contact_book', '', 'view_own')) {
-        $html .= '<a href="javascript:;" class="btn btn-primary btn-xs" onclick="viewContactDetails(' . $aRow['id'] . ')"><i class="fa fa-eye"></i></a>';
+        $html .= '<a href="javascript:;" class="btn btn-primary btn-xs" onclick="viewContactDetails(' . $aRow['id'] . ')" title="View"><i class="fa fa-eye"></i></a>';
+        $html .= '&nbsp;<a href="' . admin_url('contact_book/export_vcard/' . $aRow['id']) . '" class="btn btn-success btn-xs" title="Export vCard"><i class="fa fa-address-card-o"></i></a>';
     }
     if (has_permission('contact_book', '', 'edit')) {
-        $html .= '&nbsp;<a href="javascript:;" class="btn btn-primary btn-xs" onclick="openContactModal(' . $aRow['id'] . ')"><i class="fa fa-pencil-square-o"></i></a>';
+        $html .= '&nbsp;<a href="javascript:;" class="btn btn-primary btn-xs" onclick="openContactModal(' . $aRow['id'] . ')" title="Edit"><i class="fa fa-pencil-square-o"></i></a>';
     }
     if (has_permission('contact_book', '', 'delete')) {
-        $html .= '&nbsp;<a href="javascript:;" class="btn btn-danger btn-xs" onclick="deleteContact(' . $aRow['id'] . ')"><i class="fa fa-trash"></i></a>';
+        $html .= '&nbsp;<a href="javascript:;" class="btn btn-danger btn-xs" onclick="deleteContact(' . $aRow['id'] . ')" title="Delete"><i class="fa fa-trash"></i></a>';
     }
     $html .= '</div>';
     $row[] = $html;
