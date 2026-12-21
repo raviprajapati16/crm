@@ -204,15 +204,13 @@
    validate_lead_convert_to_client_form();
 
    // Make phone number required
-   setTimeout(function() {
-      if ($('#lead_to_client_form').length) {
-         $('input[name="phonenumber"]').rules('add', {
-            required: true
-         });
-         // Remove required asterisk from email label
-         $('label[for="email"]').find('.req').remove();
-      }
-   }, 100);
+   if ($('#lead_to_client_form').length) {
+      $('input[name="phonenumber"]').rules('add', {
+         required: true
+      });
+      // Remove required asterisk from email label
+      $('label[for="email"]').find('.req').remove();
+   }
 
    init_selectpicker();
 
@@ -224,12 +222,40 @@
          return countryId && String(countryId) === String(INDIA_COUNTRY_ID);
       }
 
+      function syncLocationValidationRules() {
+         var $state = $form.find('select[name="state"]');
+         var $city = $form.find('select[name="city"]');
+         var stateRequired = !$form.find('.convert-state-wrapper').hasClass('hide') && $state.find('option[value!=""]').length > 0;
+         var cityRequired = !$form.find('.convert-city-wrapper').hasClass('hide') && $city.find('option[value!=""]').length > 0;
+
+         if ($form.data('validator')) {
+            if (stateRequired) {
+               $state.rules('add', {
+                  required: true
+               });
+            } else {
+               $state.rules('remove', 'required');
+               $state.closest('.form-group').removeClass('has-error').find('p.text-danger, #state-error').remove();
+            }
+
+            if (cityRequired) {
+               $city.rules('add', {
+                  required: true
+               });
+            } else {
+               $city.rules('remove', 'required');
+               $city.closest('.form-group').removeClass('has-error').find('p.text-danger, #city-error').remove();
+            }
+         }
+      }
+
       function toggleConvertLocationFields() {
          var countryId = $form.find('select[name="country"]').val();
          var stateVal = $form.find('select[name="state"]').val();
          $form.find('.convert-state-wrapper').toggleClass('hide', !countryId);
          var showCity = countryId && stateVal && isIndiaCountry(countryId);
          $form.find('.convert-city-wrapper').toggleClass('hide', !showCity);
+         syncLocationValidationRules();
       }
 
       function appendLocationOption($select, value) {
@@ -252,15 +278,15 @@
          var $city = $form.find('select[name="city"]');
 
          if (type === 'state') {
-            toggleConvertLocationFields();
             $state.empty().append('<option value=""></option>');
             $city.empty().append('<option value=""></option>');
             $state.selectpicker('refresh');
             $city.selectpicker('refresh');
-         } else {
             toggleConvertLocationFields();
+         } else {
             $city.empty().append('<option value=""></option>');
             $city.selectpicker('refresh');
+            toggleConvertLocationFields();
          }
 
          if (!countryId) {

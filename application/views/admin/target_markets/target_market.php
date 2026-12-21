@@ -63,16 +63,6 @@
                               </ul>
                            </div>
                         <?php } ?>
-
-                        <?php if (isset($client) && $client->leadid != NULL) { ?>
-                           <br />
-                           <small>
-                              <b><?php echo _l('customer_from_lead', _l('lead')); ?></b>
-                              <a href="<?php echo admin_url('leads/index/' . $client->leadid); ?>" onclick="init_lead(<?php echo $client->leadid; ?>); return false;">
-                                 - <?php echo _l('view'); ?>
-                              </a>
-                           </small>
-                        <?php } ?>
                      </h4>
                   </div>
                </div>

@@ -288,6 +288,38 @@
         return countryId && String(countryId) === String(INDIA_COUNTRY_ID);
     }
 
+    function syncClientLocationValidationRules(group) {
+        if (group !== 'profile') {
+            return;
+        }
+        var $form = $('.client-form');
+        if (!$form.length || !$form.data('validator')) {
+            return;
+        }
+        var $state = $form.find('select[name="state"]');
+        var $city = $form.find('select[name="city"]');
+        var stateRequired = !$('.client-location-state-wrapper.location-group-profile').hasClass('hide') && $state.find('option[value!=""]').length > 0;
+        var cityRequired = !$('.client-location-city-wrapper.location-group-profile').hasClass('hide') && $city.find('option[value!=""]').length > 0;
+
+        if (stateRequired) {
+            $state.rules('add', {
+                required: true
+            });
+        } else {
+            $state.rules('remove', 'required');
+            $state.closest('.form-group').removeClass('has-error').find('p.text-danger, #state-error').remove();
+        }
+
+        if (cityRequired) {
+            $city.rules('add', {
+                required: true
+            });
+        } else {
+            $city.rules('remove', 'required');
+            $city.closest('.form-group').removeClass('has-error').find('p.text-danger, #city-error').remove();
+        }
+    }
+
     function toggleClientLocationFields(group) {
         var $country = $('select[data-location-group="' + group + '"][data-location-role="country"]');
         var $state = $('select[data-location-group="' + group + '"][data-location-role="state"]');
@@ -298,6 +330,8 @@
 
         var showCity = countryId && stateVal && isIndiaCountry(countryId);
         $('.client-location-city-wrapper.location-group-' + group).toggleClass('hide', !showCity);
+
+        syncClientLocationValidationRules(group);
     }
 
     function appendClientLocationOption($select, value) {
@@ -321,15 +355,15 @@
         var countryId = $country.val();
 
         if (type === 'state') {
-            toggleClientLocationFields(group);
             $state.empty().append('<option value=""></option>');
             $city.empty().append('<option value=""></option>');
             $state.selectpicker('refresh');
             $city.selectpicker('refresh');
-        } else {
             toggleClientLocationFields(group);
+        } else {
             $city.empty().append('<option value=""></option>');
             $city.selectpicker('refresh');
+            toggleClientLocationFields(group);
         }
 
         if (!countryId) {
